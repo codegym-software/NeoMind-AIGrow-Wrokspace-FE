@@ -15,7 +15,7 @@ const cognitoAuthConfig = {
     redirect_uri: redirectUri,
     post_logout_redirect_uri: redirectUri,
     response_type: 'code',
-    scope: 'openid email phone aws.cognito.signin.user.admin',
+    scope: 'openid email phone profile aws.cognito.signin.user.admin',
     onSigninCallback: () => {
         window.history.replaceState({}, document.title, window.location.pathname);
     },

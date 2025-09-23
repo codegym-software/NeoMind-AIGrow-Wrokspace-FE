@@ -99,7 +99,7 @@ function ChangePasswordPage() {
           setError(`Đổi mật khẩu thất bại. Lỗi: ${errorMessage}`);
         }
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Network error:", error);
       setError("Lỗi kết nối. Vui lòng thử lại.");
     } finally {

@@ -5,9 +5,20 @@ function AccountPage() {
   const auth = useAuth();
   const navigate = useNavigate();
 
-  const email = auth.user?.profile?.email as string | undefined;
-  const name = (auth.user?.profile?.name as string | undefined) ;
-  const gender = auth.user?.profile?.gender as string | undefined;
+  const profile = auth.user?.profile as Record<string, unknown> | undefined;
+  const email = profile?.email as string | undefined;
+  const givenName = profile?.given_name as string | undefined;
+  const familyName = profile?.family_name as string | undefined;
+  const preferredUsername = profile?.preferred_username as string | undefined;
+  const name = (
+    (profile?.name as string | undefined) ||
+    (givenName || familyName
+      ? [givenName, familyName].filter(Boolean).join(" ")
+      : undefined) ||
+    preferredUsername ||
+    email
+  );
+  const gender = profile?.gender as string | undefined;
 
   return (
     <div>
