@@ -8,6 +8,7 @@ function Sidebar() {
         <li><Link to="/">Dashboard</Link></li>
         <li><Link to="/about">About</Link></li>
         <li><Link to="/settings">Settings</Link></li>
+        <li><Link to="/companies">Quản lý công ty</Link></li>
       </ul>
     </aside>
   );
