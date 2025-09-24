@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 function AccountPage() {
   const auth = useAuth();
   const navigate = useNavigate();
-
+  console.log(auth.user)
   const profile = auth.user?.profile as Record<string, unknown> | undefined;
   const email = profile?.email as string | undefined;
   const givenName = profile?.given_name as string | undefined;

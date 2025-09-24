@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "react-oidc-context";
+import "../../assets/css/ChangePasswordPage.css";
+
 
 function ChangePasswordPage() {
-  const auth = useAuth(); // Lấy auth context để truy cập token
+  const auth = useAuth(); 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -51,21 +53,16 @@ function ChangePasswordPage() {
     }
 
     try {
-      // Gọi AWS Cognito ChangePassword API
-      const cognitoRegion = "us-east-1"; // Thay thế bằng region của bạn
-      const url = `https://cognito-idp.${cognitoRegion}.amazonaws.com/`;
-      
-      const response = await fetch(url, {
+      const response = await fetch("http://localhost:8080/api/account/change-password", {
         method: "POST",
         headers: {
-          "X-Amz-Target": "AWSCognitoIdentityProviderService.ChangePassword",
-          "Content-Type": "application/x-amz-json-1.1",
-          "Authorization": `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${auth.user?.id_token}`, 
         },
         body: JSON.stringify({
-          "PreviousPassword": currentPassword,
-          "ProposedPassword": newPassword,
-          "AccessToken": accessToken,
+          currentPassword,
+          newPassword,
+          accessToken: auth.user?.access_token, 
         }),
       });
 
@@ -123,247 +120,114 @@ function ChangePasswordPage() {
   const passwordStrength = getPasswordStrength(newPassword);
 
   return (
-    <div style={{ 
-      maxWidth: 500, 
-      margin: "0 auto", 
-      padding: "20px",
-      fontFamily: "Arial, sans-serif"
-    }}>
-      <h2 style={{ 
-        textAlign: "center", 
-        marginBottom: "30px",
-        color: "#333"
-      }}>Đổi mật khẩu</h2>
-      
-      <form onSubmit={onSubmit} style={{ 
-        background: "#f9f9f9", 
-        padding: "30px", 
-        borderRadius: "8px",
-        boxShadow: "0 2px 10px rgba(0,0,0,0.1)"
-      }}>
-        <div style={{ marginBottom: "20px" }}>
-          <label style={{ 
-            display: "block", 
-            marginBottom: "8px", 
-            fontWeight: "bold",
-            color: "#555"
-          }}>Mật khẩu hiện tại</label>
-          <div style={{ position: "relative" }}>
+    <div className="change-password-container">
+      <h2 className="change-password-title">Đổi mật khẩu</h2>
+      <form onSubmit={onSubmit} className="change-password-form">
+        <div className="form-group">
+          <label className="form-label">Mật khẩu hiện tại</label>
+          <div className="input-wrapper">
             <input 
               type={showPassword.current ? "text" : "password"}
               value={currentPassword} 
               onChange={(e) => setCurrentPassword(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "12px 40px 12px 12px",
-                border: "1px solid #ddd",
-                borderRadius: "6px",
-                fontSize: "16px",
-                boxSizing: "border-box"
-              }}
+              className="form-input"
               disabled={isLoading}
             />
             <button
               type="button"
               onClick={() => setShowPassword(prev => ({ ...prev, current: !prev.current }))}
-              style={{
-                position: "absolute",
-                right: "10px",
-                top: "50%",
-                transform: "translateY(-50%)",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                fontSize: "14px",
-                color: "#666"
-              }}
+              className="show-password-btn"
             >
               {showPassword.current ? "👁️" : "👁️‍🗨️"}
             </button>
           </div>
         </div>
 
-        <div style={{ marginBottom: "20px" }}>
-          <label style={{ 
-            display: "block", 
-            marginBottom: "8px", 
-            fontWeight: "bold",
-            color: "#555"
-          }}>Mật khẩu mới</label>
-          <div style={{ position: "relative" }}>
+        <div className="form-group">
+          <label className="form-label">Mật khẩu mới</label>
+          <div className="input-wrapper">
             <input 
               type={showPassword.new ? "text" : "password"}
               value={newPassword} 
               onChange={(e) => setNewPassword(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "12px 40px 12px 12px",
-                border: "1px solid #ddd",
-                borderRadius: "6px",
-                fontSize: "16px",
-                boxSizing: "border-box"
-              }}
+              className="form-input"
               disabled={isLoading}
             />
             <button
               type="button"
               onClick={() => setShowPassword(prev => ({ ...prev, new: !prev.new }))}
-              style={{
-                position: "absolute",
-                right: "10px",
-                top: "50%",
-                transform: "translateY(-50%)",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                fontSize: "14px",
-                color: "#666"
-              }}
+              className="show-password-btn"
             >
               {showPassword.new ? "👁️" : "👁️‍🗨️"}
             </button>
           </div>
-          
-          {/* Password strength indicator */}
           {newPassword && (
-            <div style={{ marginTop: "8px" }}>
-              <div style={{ 
-                display: "flex", 
-                gap: "4px", 
-                marginBottom: "4px" 
-              }}>
+            <div className="password-strength-wrapper">
+              <div className="password-strength-bar">
                 {[1, 2, 3].map((level) => (
                   <div
                     key={level}
-                    style={{
-                      height: "4px",
-                      flex: 1,
-                      backgroundColor: level <= passwordStrength.strength 
-                        ? passwordStrength.strength === 1 ? "#ff6b6b" 
-                        : passwordStrength.strength === 2 ? "#ffa726" 
-                        : "#4caf50"
-                        : "#e0e0e0",
-                      borderRadius: "2px"
-                    }}
+                    className={`strength-block strength-${passwordStrength.strength} ${level <= passwordStrength.strength ? "active" : ""}`}
                   />
                 ))}
               </div>
-              <span style={{ 
-                fontSize: "12px", 
-                color: passwordStrength.strength === 3 ? "#4caf50" : "#ff6b6b" 
-              }}>
+              <span className={`strength-text strength-${passwordStrength.strength}`}>
                 {passwordStrength.text}
               </span>
             </div>
           )}
         </div>
 
-        <div style={{ marginBottom: "20px" }}>
-          <label style={{ 
-            display: "block", 
-            marginBottom: "8px", 
-            fontWeight: "bold",
-            color: "#555"
-          }}>Nhập lại mật khẩu mới</label>
-          <div style={{ position: "relative" }}>
+        <div className="form-group">
+          <label className="form-label">Nhập lại mật khẩu mới</label>
+          <div className="input-wrapper">
             <input 
               type={showPassword.confirm ? "text" : "password"}
               value={confirmPassword} 
               onChange={(e) => setConfirmPassword(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "12px 40px 12px 12px",
-                border: confirmPassword && newPassword !== confirmPassword 
-                  ? "1px solid #ff6b6b" 
-                  : "1px solid #ddd",
-                borderRadius: "6px",
-                fontSize: "16px",
-                boxSizing: "border-box"
-              }}
+              className={`form-input${confirmPassword && newPassword !== confirmPassword ? " input-error" : ""}`}
               disabled={isLoading}
             />
             <button
               type="button"
               onClick={() => setShowPassword(prev => ({ ...prev, confirm: !prev.confirm }))}
-              style={{
-                position: "absolute",
-                right: "10px",
-                top: "50%",
-                transform: "translateY(-50%)",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                fontSize: "14px",
-                color: "#666"
-              }}
+              className="show-password-btn"
             >
               {showPassword.confirm ? "👁️" : "👁️‍🗨️"}
             </button>
           </div>
           {confirmPassword && newPassword !== confirmPassword && (
-            <div style={{ 
-              color: "#ff6b6b", 
-              fontSize: "12px", 
-              marginTop: "4px" 
-            }}>
+            <div className="error-text">
               Mật khẩu xác nhận không khớp
             </div>
           )}
         </div>
 
         <button 
-          className="nav-button" 
+          className="nav-button submit-btn"
           type="submit"
           disabled={isLoading}
-          style={{
-            width: "100%",
-            padding: "12px",
-            fontSize: "16px",
-            opacity: isLoading ? 0.7 : 1,
-            cursor: isLoading ? "not-allowed" : "pointer"
-          }}
         >
           {isLoading ? "Đang xử lý..." : "Lưu mật khẩu"}
         </button>
       </form>
 
       {error && (
-        <div style={{ 
-          marginTop: "20px", 
-          padding: "12px", 
-          backgroundColor: "#ffebee", 
-          color: "#c62828", 
-          borderRadius: "6px",
-          border: "1px solid #ffcdd2"
-        }}>
+        <div className="alert alert-error">
           {error}
         </div>
       )}
       
       {message && (
-        <div style={{ 
-          marginTop: "20px", 
-          padding: "12px", 
-          backgroundColor: "#e8f5e8", 
-          color: "#2e7d32", 
-          borderRadius: "6px",
-          border: "1px solid #c8e6c9"
-        }}>
+        <div className="alert alert-success">
           {message}
         </div>
       )}
       
-      <div style={{ 
-        marginTop: "20px", 
-        textAlign: "center" 
-      }}>
+      <div className="back-link-wrapper">
         <Link 
           to="/account" 
-          style={{ 
-            color: "#1976d2", 
-            textDecoration: "none",
-            fontSize: "14px"
-          }}
+          className="back-link"
         >
           ← Quay lại trang tài khoản
         </Link>
