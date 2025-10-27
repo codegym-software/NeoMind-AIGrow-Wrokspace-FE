@@ -49,12 +49,12 @@ const Navdata = () => {
 
     const menuItems: any = [
         {
-            label: t('t-menu'),
+            label: t('Menu'),
             isHeader: true,
         },
         {
             id: 'Workspaces',
-            label: t('t-workspace-title'),
+            label: t('WorkspaceTitle'),
             icon: <FeatherIcon icon="briefcase" className="icon-dual" />,
             link: withCompany((id) => `/companies/${id}/workspaces`),
             stateVariables: isDashboard,
@@ -66,7 +66,7 @@ const Navdata = () => {
         },
         {
             id: 'Projects',
-            label: t('t-projects'),
+            label: t('Projects'),
             icon: <FeatherIcon icon="folder" className="icon-dual" />,
             link: withCompany((id) => `/companies/${id}/projects`),
             stateVariables: isDashboard,
@@ -78,7 +78,7 @@ const Navdata = () => {
         },
         {
             id: 'Settings',
-            label: t('t-settings'),
+            label: t('Settings'),
             icon: <FeatherIcon icon="settings" className="icon-dual" />,
             link: '/#',
             click: function (e: any) {
@@ -90,13 +90,13 @@ const Navdata = () => {
             subItems: [
                 {
                     id: 'CompanyMembers',
-                    label: t('t-company-members'),
+                    label: t('CompanyMembers'),
                     link: withCompany((id) => `/companies/${id}/members`),
                     parentId: 'Settings',
                 },
                 {
                     id: 'CompanyRoles',
-                    label: t('t-company-roles'),
+                    label: t('CompanyRoles'),
                     link: withCompany((id) => `/companies/${id}/roles`),
                     parentId: 'Settings',
                 },

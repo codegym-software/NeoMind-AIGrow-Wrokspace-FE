@@ -26,24 +26,24 @@ const AddEditWorkspaceModal: React.FC<AddEditWorkspaceModalProps> = ({ isOpen, t
             description: workspace?.description || "",
         },
         validationSchema: Yup.object({
-            name: Yup.string().required(t('t-workspace-form-name-validation')),
+            name: Yup.string().required(t('WorkspaceFormNameValidation')),
         }),
         onSubmit: async (values) => {
             try {
                 if (isEdit && workspace) {
                     await updateWorkspace(companyId, workspace.id, values);
-                    toast.success(t('t-workspace-toast-update-success'));
+                    toast.success(t('WorkspaceToastUpdateSuccess'));
                 } else {
                     await createWorkspace(companyId, values);
-                    toast.success(t('t-workspace-toast-add-success'));
+                    toast.success(t('WorkspaceToastAddSuccess'));
                 }
                 toggle();
                 onSuccess();
             } catch (error) {
                 if (error instanceof AxiosError && error.response?.status === 409) {
-                    toast.error(t('t-workspace-toast-duplicate-error', { name: values.name }));
+                    toast.error(t('WorkspaceToastDuplicateError', { name: values.name }));
                 } else {
-                    toast.error(t('t-workspace-toast-generic-error'));
+                    toast.error(t('WorkspaceToastGenericError'));
                 }
             }
         },
@@ -52,19 +52,19 @@ const AddEditWorkspaceModal: React.FC<AddEditWorkspaceModalProps> = ({ isOpen, t
     return (
         <Modal id="showModal" isOpen={isOpen} toggle={toggle} centered>
             <ModalHeader className="bg-primary-subtle p-3" toggle={toggle}>
-                {isEdit ? t('t-workspace-modal-edit-title') : t('t-workspace-modal-add-title')}
+                {isEdit ? t('WorkspaceModalEditTitle') : t('WorkspaceModalAddTitle')}
             </ModalHeader>
             <Form className="tablelist-form" onSubmit={(e) => { e.preventDefault(); validation.handleSubmit(); }}>
                 <ModalBody>
                     <Row className="g-3">
                         <Col lg={12}>
                             <div>
-                                <Label htmlFor="name-field" className="form-label">{t('t-workspace-form-name-label')}</Label>
+                                <Label htmlFor="workspace-name" className="form-label">{t('WorkspaceFormNameLabel')}</Label>
                                 <Input
                                     name="name"
-                                    id="name-field"
+                                    id="workspace-name"
                                     className="form-control"
-                                    placeholder={t('t-workspace-form-name-placeholder')}
+                                    placeholder={t('WorkspaceFormNamePlaceholder')}
                                     type="text"
                                     onChange={validation.handleChange}
                                     onBlur={validation.handleBlur}
@@ -78,12 +78,12 @@ const AddEditWorkspaceModal: React.FC<AddEditWorkspaceModalProps> = ({ isOpen, t
                         </Col>
                         <Col lg={12}>
                             <div>
-                                <Label htmlFor="description-field" className="form-label">{t('t-workspace-form-description-label')}</Label>
+                                <Label htmlFor="description" className="form-label">{t('WorkspaceFormDescriptionLabel')}</Label>
                                 <Input
                                     name="description"
-                                    id="description-field"
+                                    id="description"
                                     className="form-control"
-                                    placeholder={t('t-workspace-form-description-placeholder')}
+                                    placeholder={t('WorkspaceFormDescriptionPlaceholder')}
                                     type="textarea"
                                     rows={4}
                                     onChange={validation.handleChange}
@@ -96,11 +96,11 @@ const AddEditWorkspaceModal: React.FC<AddEditWorkspaceModalProps> = ({ isOpen, t
                 </ModalBody>
                 <ModalFooter>
                     <div className="hstack gap-2 justify-content-end">
-                        <Button color="light" onClick={toggle} disabled={validation.isSubmitting}>{t('t-workspace-form-close-btn')}</Button>
+                        <Button color="light" onClick={toggle} disabled={validation.isSubmitting}>{t('WorkspaceFormCloseBtn')}</Button>
                         <Button type="submit" color="success" disabled={validation.isSubmitting}>
                             {validation.isSubmitting ? 
-                                (isEdit ? t('t-workspace-form-updating-btn') : t('t-workspace-form-adding-btn')) : 
-                                (isEdit ? t('t-workspace-form-update-btn') : t('t-workspace-form-add-btn'))
+                                (isEdit ? t('WorkspaceFormUpdatingBtn') : t('WorkspaceFormAddingBtn')) : 
+                                (isEdit ? t('WorkspaceFormUpdateBtn') : t('WorkspaceFormAddBtn'))
                             }
                         </Button>
                     </div>
