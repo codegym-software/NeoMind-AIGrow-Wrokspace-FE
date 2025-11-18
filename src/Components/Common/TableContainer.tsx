@@ -156,11 +156,89 @@ const TableContainer = ({
   const [globalFilter, setGlobalFilter] = useState('');
 
   const fuzzyFilter: FilterFn<any> = (row, columnId, value, addMeta) => {
-    const itemRank = rankItem(row.getValue(columnId), value);
+    const cellValue = row.getValue(columnId);
+    // Normalize both cell value and search value to lowercase for case-insensitive search
+    const normalizedCellValue = typeof cellValue === 'string' ? cellValue.toLowerCase() : String(cellValue || '').toLowerCase();
+    const normalizedSearchValue = typeof value === 'string' ? value.toLowerCase() : String(value || '').toLowerCase();
+    const itemRank = rankItem(normalizedCellValue, normalizedSearchValue);
     addMeta({
       itemRank
     });
     return itemRank.passed;
+  };
+
+  // Custom global filter that searches across all searchable columns
+  const globalFuzzyFilter: FilterFn<any> = (row, columnId, value, addMeta) => {
+    if (!value || String(value).trim() === '') {
+      return true;
+    }
+
+    const searchValue = String(value).toLowerCase().trim();
+    
+    // Get all searchable columns (columns with accessorKey or accessorFn, excluding action columns)
+    const searchableColumns = columns.filter((col: any) => {
+      return (col.accessorKey || col.accessorFn) && col.id !== 'action' && col.id !== 'serial';
+    });
+
+    // Check if search value matches any searchable column
+    for (const column of searchableColumns) {
+      let cellValue: any;
+      
+      if (column.accessorFn) {
+        cellValue = column.accessorFn(row.original, row.index);
+      } else if (column.accessorKey) {
+        cellValue = row.getValue(column.accessorKey);
+      } else {
+        continue;
+      }
+
+      const normalizedCellValue = typeof cellValue === 'string' ? cellValue.toLowerCase() : String(cellValue || '').toLowerCase();
+      
+      // Check if search value matches:
+      // 1. Starts with the search value (highest priority - for single character, only match if starts with)
+      // 2. Contains the search value at word boundary (after space or at start)
+      // 3. For longer search strings, allow contains anywhere
+      if (searchValue.length === 1) {
+        // For single character, only match if it starts with that character
+        if (normalizedCellValue.startsWith(searchValue)) {
+          const itemRank = rankItem(normalizedCellValue, searchValue);
+          addMeta({
+            itemRank
+          });
+          return true;
+        }
+      } else {
+        // For longer strings, check starts with first
+        if (normalizedCellValue.startsWith(searchValue)) {
+          const itemRank = rankItem(normalizedCellValue, searchValue);
+          addMeta({
+            itemRank
+          });
+          return true;
+        }
+        
+        // Check word boundary (space, start of string, or after space)
+        const wordBoundaryRegex = new RegExp(`(^|\\s)${searchValue.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
+        if (wordBoundaryRegex.test(normalizedCellValue)) {
+          const itemRank = rankItem(normalizedCellValue, searchValue);
+          addMeta({
+            itemRank
+          });
+          return true;
+        }
+        
+        // For longer strings, allow contains anywhere
+        if (normalizedCellValue.includes(searchValue)) {
+          const itemRank = rankItem(normalizedCellValue, searchValue);
+          addMeta({
+            itemRank
+          });
+          return true;
+        }
+      }
+    }
+
+    return false;
   };
 
   const table = useReactTable({
@@ -175,7 +253,7 @@ const TableContainer = ({
     },
     onColumnFiltersChange: setColumnFilters,
     onGlobalFilterChange: setGlobalFilter,
-    globalFilterFn: fuzzyFilter,
+    globalFilterFn: globalFuzzyFilter,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),

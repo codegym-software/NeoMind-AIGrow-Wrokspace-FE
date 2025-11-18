@@ -1,6 +1,8 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
 import { CompanyMember } from '../../apiCaller/companyMembers';
+import { getUsersByIds, UserBrief } from '../../apiCaller/users';
 import TableContainer from '../../Components/Common/TableContainer';
 import { Dropdown, DropdownToggle, DropdownMenu, DropdownItem } from 'reactstrap';
 
@@ -29,6 +31,16 @@ export default function MembersTable({
 }: MembersTableProps) {
     const { t } = useTranslation();
 
+    // Fetch emails for member userIds to display in table
+    const userIds = useMemo(() => Array.from(new Set((members || []).map(m => m.userId))).filter(Boolean), [members]);
+    const { data: usersBrief = [] } = useQuery<UserBrief[]>({
+        queryKey: ['users-brief', userIds.join(',')],
+        queryFn: () => getUsersByIds(userIds),
+        enabled: userIds.length > 0,
+        staleTime: 60_000,
+    });
+    const idToEmail = useMemo(() => Object.fromEntries(usersBrief.map(u => [u.id, u.email])), [usersBrief]);
+
     // State mới để quản lý dropdownFF
     const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
 
@@ -47,12 +59,20 @@ export default function MembersTable({
                 cell: (cell: any) => cell.row.index + 1,
             },
             {
-                header: t("UserID"),
+                header: t("Email"),
                 accessorKey: "userId",
                 enableColumnFilter: false,
-                cell: (cell: any) => (
-                    <span className="font-monospace">{cell.getValue()}</span>
-                ),
+                // Add accessorFn to make email searchable instead of userId
+                accessorFn: (row: CompanyMember) => {
+                    const uid = row.userId;
+                    const email = idToEmail[uid] || uid;
+                    return email;
+                },
+                cell: (cell: any) => {
+                    const uid: string = cell.row.original.userId;
+                    const email = idToEmail[uid] || uid;
+                    return <span className="font-monospace">{email}</span>;
+                },
             },
             {
                 header: t("Role"),
@@ -143,7 +163,7 @@ export default function MembersTable({
     },
 ],
         // Cập nhật mảng phụ thuộc
-                [companyId, deletingUserId, deleteMemberMutation.isPending, onTransferOwnership, onDelete, onAssignRole, t, openDropdownId, toggleDropdown, roles]
+                [deletingUserId, deleteMemberMutation.isPending, onTransferOwnership, onDelete, onAssignRole, t, openDropdownId, toggleDropdown, roles, idToEmail]
     );
 
     return (
@@ -155,7 +175,7 @@ export default function MembersTable({
             divClass="table-responsive table-card mb-1 mt-0"
             tableClass="align-middle table-nowrap"
             theadClass="table-light text-muted text-uppercase"
-            SearchPlaceholder="Search for user ID, email, or role..."
+            SearchPlaceholder="Search for email, role, or invited email..."
         />
     );
 }

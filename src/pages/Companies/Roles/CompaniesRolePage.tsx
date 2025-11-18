@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getCompanyRoles, deleteRole, createCompanyRole, updateCompanyRole, Role } from "../../../apiCaller/companyRoles";
@@ -16,7 +16,6 @@ export default function CompaniesRolePage() {
     const { t } = useTranslation();
     const { companyId } = useParams<{ companyId: string }>();
     const queryClient = useQueryClient();
-    const navigate = useNavigate();
 
     const resolvedCompanyId = companyId || "";
 
@@ -66,15 +65,6 @@ export default function CompaniesRolePage() {
         if (r?.id) setConfirmDelete(r);
     };
 
-    const handleRowDoubleClick = (roleData: Role) => {
-        const roleId = roleData.id;
-        if (roleId && resolvedCompanyId) {
-            navigate(`/companies/${resolvedCompanyId}/roles/${roleId}/permission`);
-        } else {
-            console.error("Cannot navigate: missing Role ID or Company ID.");
-        }
-    };
-
     const columns = useMemo(
         () => [
             {
@@ -93,6 +83,12 @@ export default function CompaniesRolePage() {
                 header: t("Name"),
                 accessorKey: 'name',
                 enableColumnFilter: false,
+                // Add accessorFn to make both name and code searchable (case-insensitive)
+                accessorFn: (row: Role) => {
+                    const name = (row.name || '').toLowerCase();
+                    const code = (row.code || '').toLowerCase();
+                    return `${name} ${code}`.trim();
+                },
                 cell: ({ row }: any) => {
                     const role: Role = row.original;
                     return (
@@ -114,6 +110,10 @@ export default function CompaniesRolePage() {
                 header: t("Description"),
                 accessorKey: 'description',
                 enableColumnFilter: false,
+                // Add accessorFn to make description searchable (case-insensitive)
+                accessorFn: (row: Role) => {
+                    return (row.description || '').toLowerCase();
+                },
                 cell: ({ getValue }: any) => getValue() || '—',
             },
             {

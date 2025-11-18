@@ -189,11 +189,7 @@ const TableContainer = ({
                           header.column.columnDef.header,
                           header.getContext()
                         )}
-                        {{
-                          asc: ' ',
-                          desc: ' ',
-                        }
-                        [header.column.getIsSorted() as string] ?? null}
+                        {header.column.getIsSorted() ? ' ' : null}
                         {header.column.getCanFilter() ? (
                           <div>
                             <Filter column={header.column} table={table} />
