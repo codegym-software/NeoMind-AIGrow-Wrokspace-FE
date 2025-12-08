@@ -59,23 +59,7 @@ const GanttBar: React.FC<GanttBarProps> = ({ item, onBarClick }) => {
                     }}
                 />
                 
-                {/* Bar label */}
-                <div
-                    style={{
-                        position: 'relative',
-                        padding: '0 8px',
-                        color: 'white',
-                        fontSize: '12px',
-                        fontWeight: 500,
-                        lineHeight: '32px',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        zIndex: 1
-                    }}
-                >
-                    {item.name}
-                </div>
+                {/* Bar label - Hidden, only show on hover via tooltip */}
             </div>
         );
     } catch (error) {
