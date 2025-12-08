@@ -27,6 +27,7 @@ import KanbanBoard from '../Board/KanbanBoard';
 import TaskListView from '../TaskList/TaskListView';
 import RoleTab from './RoleTab';
 import TeamTab from './TeamTab';
+import TimelineTab from '../Timeline/TimelineTab';
 const Section = () => {
     const { t } = useTranslation();
     const { projectId } = useParams<{ projectId: string }>();
@@ -212,13 +213,22 @@ const Section = () => {
                                             onClick={() => toggleTab('5')}
                                             href="#"
                                         >
-                                            {t('Team')}
+                                            {t('Timeline')}
                                         </NavLink>
                                     </NavItem>
                                     <NavItem>
                                         <NavLink
                                             className={classnames({ active: activeTab === '6' }, 'fw-semibold')}
                                             onClick={() => toggleTab('6')}
+                                            href="#"
+                                        >
+                                            {t('Team')}
+                                        </NavLink>
+                                    </NavItem>
+                                    <NavItem>
+                                        <NavLink
+                                            className={classnames({ active: activeTab === '7' }, 'fw-semibold')}
+                                            onClick={() => toggleTab('7')}
                                             href="#"
                                         >
                                             {t('Roles')}
@@ -248,9 +258,18 @@ const Section = () => {
                             <TaskListView />
                         </TabPane>
                         <TabPane tabId="5">
-                            <TeamTab />
+                            {projectId ? (
+                                <TimelineTab projectId={projectId} />
+                            ) : (
+                                <div className="alert alert-warning">
+                                    Project ID not found
+                                </div>
+                            )}
                         </TabPane>
                         <TabPane tabId="6">
+                            <TeamTab />
+                        </TabPane>
+                        <TabPane tabId="7">
                             <RoleTab />
                         </TabPane>
                     </TabContent>

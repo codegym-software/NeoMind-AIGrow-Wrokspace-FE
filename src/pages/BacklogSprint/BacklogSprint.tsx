@@ -262,8 +262,8 @@ const BacklogSprint: React.FC<BacklogSprintProps> = ({ projectId }) => {
                 return dateB - dateA;
             }));
 
-            const activeSprint = Array.isArray(sprintsData) ? sprintsData.find(s => s.status === 'active') : undefined;
-            await loadEpics(activeSprint?.id);
+            // Load all epics for the project (không filter theo sprint)
+            await loadEpics();
 
         } catch (error) {
             console.error('Error loading data:', error);
