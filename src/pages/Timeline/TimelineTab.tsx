@@ -4,7 +4,7 @@ import { useTimelineData } from '../../hooks/useTimelineData';
 import { TimelineItem } from '../../apiCaller/timeline';
 import { TimelineScale } from '../../types/timeline.types';
 import TimelineHeader from './TimelineHeader';
-import TimelineGrid from './TimelineGrid';
+import TimelineGrid, { TimelineGridLines } from './TimelineGrid';
 import SprintHeadersRow from './SprintHeadersRow';
 import GanttBar from './GanttBar';
 import TodayMarker from './TodayMarker';
@@ -19,9 +19,38 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
     const { items, epics, allEpics, sprints, loading, error, refetch } = useTimelineData(projectId);
     const [scale, setScale] = useState<TimelineScale>('week');
     const timelineContainerRef = useRef<HTMLDivElement>(null);
+    const headerScrollRef = useRef<HTMLDivElement>(null);
+    const sprintScrollRef = useRef<HTMLDivElement>(null);
+    const contentScrollRef = useRef<HTMLDivElement>(null);
     const [isAddingEpic, setIsAddingEpic] = useState(false);
     const [newEpicName, setNewEpicName] = useState('');
     const [isCreating, setIsCreating] = useState(false);
+    const [expandedEpics, setExpandedEpics] = useState<Set<string>>(new Set());
+
+    // Toggle epic expansion
+    const toggleEpic = (epicId: string) => {
+        setExpandedEpics(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(epicId)) {
+                newSet.delete(epicId);
+            } else {
+                newSet.add(epicId);
+            }
+            return newSet;
+        });
+    };
+
+    // Get tasks for a specific epic
+    const getEpicTasks = (epicId: string) => {
+        return items.filter(item => item.type === 'task' && item.parent === epicId);
+    };
+
+    // Sync horizontal scroll across all sections
+    const handleContentScroll = (e: React.UIEvent<HTMLDivElement>) => {
+        const scrollLeft = e.currentTarget.scrollLeft;
+        if (headerScrollRef.current) headerScrollRef.current.scrollLeft = scrollLeft;
+        if (sprintScrollRef.current) sprintScrollRef.current.scrollLeft = scrollLeft;
+    };
 
     // Debug: Log data
     React.useEffect(() => {
@@ -128,7 +157,6 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                 <Col>
                     <Card>
                         <Card.Body style={{ padding: 0, overflow: 'hidden' }}>
-                            {/* Container with fixed left column and scrollable right */}
                             <div style={{ display: 'flex', flexDirection: 'column' }}>
                                 {/* Headers Row */}
                                 <div style={{ display: 'flex', borderBottom: '2px solid #dee2e6' }}>
@@ -143,14 +171,17 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                                     }}>
                                         Work
                                     </div>
-                                    <div style={{ 
-                                        flex: 1,
-                                        fontWeight: 600,
-                                        fontSize: '14px',
-                                        padding: '10px 16px',
-                                        backgroundColor: '#f8f9fa'
-                                    }}>
-                                        Timeline
+                                    <div 
+                                        ref={headerScrollRef}
+                                        style={{ 
+                                            flex: 1,
+                                            overflowX: 'hidden', // Hide scrollbar
+                                            overflowY: 'hidden',
+                                            backgroundColor: '#f8f9fa'
+                                        }}>
+                                        <div style={{ minWidth: '1400px' }}>
+                                            <TimelineGrid />
+                                        </div>
                                     </div>
                                 </div>
 
@@ -167,12 +198,14 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                                     }}>
                                         Sprints
                                     </div>
-                                    <div style={{ 
-                                        flex: 1,
-                                        overflowX: 'auto',
-                                        overflowY: 'hidden',
-                                        position: 'relative'
-                                    }}>
+                                    <div 
+                                        ref={sprintScrollRef}
+                                        style={{ 
+                                            flex: 1,
+                                            overflowX: 'hidden', // Hide scrollbar
+                                            overflowY: 'hidden',
+                                            position: 'relative'
+                                        }}>
                                         <div style={{ minWidth: '1400px', height: '50px', position: 'relative' }}>
                                             <SprintHeadersRow sprints={sprints} />
                                         </div>
@@ -184,8 +217,9 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                                     ref={timelineContainerRef}
                                     style={{
                                         display: 'flex',
-                                        maxHeight: '600px',
-                                        overflowY: 'auto',
+                                        minHeight: '300px',
+                                        // Remove maxHeight to allow content to expand
+                                        overflowY: 'visible', // Allow content to flow
                                         position: 'relative',
                                         border: '1px solid #e1e5e9'
                                     }}
@@ -215,55 +249,134 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
 
                                         {allEpics.map((epic, index) => {
                                             const hasNoDates = !epic.start || !epic.end;
+                                            const isExpanded = expandedEpics.has(epic.id);
+                                            const epicTasks = getEpicTasks(epic.id);
+                                            const totalHeight = 50 + (isExpanded ? epicTasks.length * 40 : 0);
+                                            
                                             return (
-                                                <div
-                                                    key={epic.id}
-                                                    style={{
-                                                        height: '50px',
-                                                        padding: '12px 16px',
-                                                        borderBottom: '1px solid #e1e5e9',
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        gap: '12px',
-                                                        backgroundColor: hasNoDates ? '#fff3cd' : index % 2 === 0 ? '#ffffff' : '#f8f9fa',
-                                                        cursor: 'pointer',
-                                                        transition: 'background-color 0.2s'
-                                                    }}
-                                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#e9ecef'}
-                                                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = hasNoDates ? '#fff3cd' : index % 2 === 0 ? '#ffffff' : '#f8f9fa'}
-                                                >
-                                                    <div style={{
-                                                        width: '8px',
-                                                        height: '8px',
-                                                        borderRadius: '50%',
-                                                        backgroundColor: '#8b5cf6',
-                                                        flexShrink: 0
-                                                    }}></div>
-                                                    <span
+                                                <div key={epic.id} style={{ height: `${totalHeight}px` }}>
+                                                    {/* Epic Row */}
+                                                    <div
                                                         style={{
-                                                            fontSize: '14px',
-                                                            fontWeight: 500,
-                                                            overflow: 'hidden',
-                                                            textOverflow: 'ellipsis',
-                                                            whiteSpace: 'nowrap',
-                                                            flex: 1,
-                                                            color: '#172b4d'
+                                                            height: '50px',
+                                                            padding: '12px 16px',
+                                                            borderBottom: '1px solid #e1e5e9',
+                                                            display: 'flex',
+                                                            alignItems: 'center',
+                                                            gap: '8px',
+                                                            backgroundColor: hasNoDates ? '#fff3cd' : index % 2 === 0 ? '#ffffff' : '#f8f9fa',
+                                                            cursor: 'pointer',
+                                                            transition: 'background-color 0.2s'
                                                         }}
-                                                        title={epic.name}
+                                                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#e9ecef'}
+                                                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = hasNoDates ? '#fff3cd' : index % 2 === 0 ? '#ffffff' : '#f8f9fa'}
                                                     >
-                                                        {epic.name}
-                                                    </span>
-                                                    {hasNoDates && (
-                                                        <i
-                                                            className="ri-time-line"
+                                                        {/* Expand/Collapse Icon */}
+                                                        <i 
+                                                            className={isExpanded ? 'ri-arrow-down-s-line' : 'ri-arrow-right-s-line'}
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                toggleEpic(epic.id);
+                                                            }}
+                                                            style={{
+                                                                fontSize: '18px',
+                                                                color: epicTasks.length > 0 ? '#6c757d' : '#dee2e6',
+                                                                cursor: epicTasks.length > 0 ? 'pointer' : 'default',
+                                                                flexShrink: 0,
+                                                                transition: 'transform 0.2s'
+                                                            }}
+                                                        />
+                                                        
+                                                        <div style={{
+                                                            width: '8px',
+                                                            height: '8px',
+                                                            borderRadius: '50%',
+                                                            backgroundColor: '#8b5cf6',
+                                                            flexShrink: 0
+                                                        }}></div>
+                                                        
+                                                        <span
                                                             style={{
                                                                 fontSize: '14px',
-                                                                color: '#f59e0b',
-                                                                flexShrink: 0
+                                                                fontWeight: 500,
+                                                                overflow: 'hidden',
+                                                                textOverflow: 'ellipsis',
+                                                                whiteSpace: 'nowrap',
+                                                                flex: 1,
+                                                                color: '#172b4d'
                                                             }}
-                                                            title="No dates set"
-                                                        />
-                                                    )}
+                                                            title={epic.name}
+                                                        >
+                                                            {epic.name}
+                                                        </span>
+                                                        
+                                                        {epicTasks.length > 0 && (
+                                                            <span style={{
+                                                                fontSize: '12px',
+                                                                color: '#6c757d',
+                                                                backgroundColor: '#e9ecef',
+                                                                padding: '2px 8px',
+                                                                borderRadius: '10px',
+                                                                flexShrink: 0
+                                                            }}>
+                                                                {epicTasks.length}
+                                                            </span>
+                                                        )}
+                                                        
+                                                        {hasNoDates && (
+                                                            <i
+                                                                className="ri-time-line"
+                                                                style={{
+                                                                    fontSize: '14px',
+                                                                    color: '#f59e0b',
+                                                                    flexShrink: 0
+                                                                }}
+                                                                title="No dates set"
+                                                            />
+                                                        )}
+                                                    </div>
+                                                    
+                                                    {/* Task Rows (if expanded) */}
+                                                    {isExpanded && epicTasks.map((task) => (
+                                                        <div
+                                                            key={task.id}
+                                                            style={{
+                                                                height: '40px',
+                                                                padding: '8px 16px 8px 52px', // Indent for tasks
+                                                                borderBottom: '1px solid #f0f0f0',
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                gap: '8px',
+                                                                backgroundColor: '#fafbfc',
+                                                                fontSize: '13px',
+                                                                color: '#42526e'
+                                                            }}
+                                                        >
+                                                            <i className="ri-file-list-line" style={{ fontSize: '14px', color: '#6c757d' }} />
+                                                            <span
+                                                                style={{
+                                                                    overflow: 'hidden',
+                                                                    textOverflow: 'ellipsis',
+                                                                    whiteSpace: 'nowrap',
+                                                                    flex: 1
+                                                                }}
+                                                                title={task.name}
+                                                            >
+                                                                {task.name}
+                                                            </span>
+                                                            {task.status && (
+                                                                <span style={{
+                                                                    fontSize: '11px',
+                                                                    padding: '2px 6px',
+                                                                    borderRadius: '3px',
+                                                                    backgroundColor: task.status === 'Done' ? '#e3fcef' : '#e9ecef',
+                                                                    color: task.status === 'Done' ? '#00875a' : '#6c757d'
+                                                                }}>
+                                                                    {task.status}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    ))}
                                                 </div>
                                             );
                                         })}
@@ -300,40 +413,77 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                                     </div>
 
                                     {/* Right: Timeline Grid + Epic Bars Combined */}
-                                    <div style={{
-                                        flex: 1,
-                                        overflowX: 'auto',
-                                        overflowY: 'hidden',
-                                        position: 'relative',
-                                        backgroundColor: '#ffffff'
-                                    }}>
+                                    <div 
+                                        ref={contentScrollRef}
+                                        onScroll={handleContentScroll}
+                                        style={{
+                                            flex: 1,
+                                            overflowX: 'auto', // Only this section has scrollbar
+                                            overflowY: 'hidden',
+                                            position: 'relative',
+                                            backgroundColor: '#ffffff'
+                                        }}>
                                         <div style={{ minWidth: '1400px', position: 'relative' }}>
-                                            {/* Timeline Grid as background */}
-                                            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 0 }}>
-                                                <TimelineGrid />
+                                            {/* Vertical Grid Lines as background */}
+                                            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 0 }}>
+                                                <TimelineGridLines />
                                             </div>
 
-                                            {/* Epic Bars on top of grid */}
-                                            <div style={{ position: 'relative', zIndex: 1, marginTop: '40px' }}>
-                                                {allEpics.map((epic, index) => (
-                                                    <div
-                                                        key={epic.id}
-                                                        style={{
-                                                            height: '50px',
-                                                            borderBottom: '1px solid #e1e5e9',
-                                                            position: 'relative',
-                                                            backgroundColor: index % 2 === 0 ? 'rgba(255,255,255,0.5)' : 'rgba(248,249,250,0.5)'
-                                                        }}
-                                                    >
-                                                        {epic.start && epic.end && (
-                                                            <GanttBar item={epic} onBarClick={handleBarClick} />
-                                                        )}
-                                                    </div>
-                                                ))}
+                                            {/* Epic and Task Bars on top of grid */}
+                                            <div style={{ position: 'relative', zIndex: 1 }}>
+                                                {/* Skip header row */}
+                                                <div style={{ height: '40px' }}></div>
+                                                
+                                                {allEpics.map((epic, index) => {
+                                                    const isExpanded = expandedEpics.has(epic.id);
+                                                    const epicTasks = getEpicTasks(epic.id);
+                                                    const totalHeight = 50 + (isExpanded ? epicTasks.length * 40 : 0);
+                                                    
+                                                    return (
+                                                        <div 
+                                                            key={epic.id}
+                                                            style={{ 
+                                                                height: `${totalHeight}px`,
+                                                                position: 'relative'
+                                                            }}
+                                                        >
+                                                            {/* Epic Bar */}
+                                                            <div
+                                                                style={{
+                                                                    height: '50px',
+                                                                    borderBottom: '1px solid #e1e5e9',
+                                                                    position: 'relative',
+                                                                    backgroundColor: index % 2 === 0 ? 'rgba(255,255,255,0.5)' : 'rgba(248,249,250,0.5)'
+                                                                }}
+                                                            >
+                                                                {epic.start && epic.end && (
+                                                                    <GanttBar item={epic} onBarClick={handleBarClick} />
+                                                                )}
+                                                            </div>
+                                                            
+                                                            {/* Task Bars (if expanded) */}
+                                                            {isExpanded && epicTasks.map((task) => (
+                                                                <div
+                                                                    key={task.id}
+                                                                    style={{
+                                                                        height: '40px',
+                                                                        borderBottom: '1px solid #f0f0f0',
+                                                                        position: 'relative',
+                                                                        backgroundColor: 'rgba(250,251,252,0.5)'
+                                                                    }}
+                                                                >
+                                                                    {task.start && task.end && (
+                                                                        <GanttBar item={task} onBarClick={handleBarClick} />
+                                                                    )}
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    );
+                                                })}
                                             </div>
 
                                             {/* Today Marker */}
-                                            <div style={{ position: 'absolute', top: '40px', bottom: 0, zIndex: 2 }}>
+                                            <div style={{ position: 'absolute', top: 0, bottom: 0, zIndex: 2 }}>
                                                 <TodayMarker />
                                             </div>
                                         </div>

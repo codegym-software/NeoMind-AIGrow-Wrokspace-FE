@@ -10,19 +10,19 @@ const TimelineGrid: React.FC = () => {
             style={{
                 position: 'relative',
                 width: `${totalWidth}px`,
-                height: '100%',
-                minHeight: '400px'
+                height: '40px', // Fixed height for header only
+                minHeight: 'auto'
             }}
         >
             {/* Month headers */}
             <div
                 className="timeline-grid-header"
                 style={{
-                    position: 'sticky',
+                    position: 'relative',
                     top: 0,
                     zIndex: 5,
                     backgroundColor: '#fff',
-                    borderBottom: '2px solid #ddd',
+                    borderBottom: '1px solid #dee2e6',
                     height: '40px',
                     display: 'flex'
                 }}
@@ -42,13 +42,13 @@ const TimelineGrid: React.FC = () => {
                                 left: `${x}px`,
                                 width: `${width}px`,
                                 height: '100%',
-                                borderRight: '1px solid #ddd',
+                                borderRight: '1px solid #e0e0e0',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                fontWeight: 600,
-                                fontSize: '13px',
-                                color: '#666'
+                                fontWeight: 500,
+                                fontSize: '12px',
+                                color: '#6c757d'
                             }}
                         >
                             {monthName}
@@ -56,36 +56,42 @@ const TimelineGrid: React.FC = () => {
                     );
                 })}
             </div>
+        </div>
+    );
+};
 
-            {/* Vertical grid lines */}
-            <div
-                className="timeline-grid-lines"
-                style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    zIndex: 1
-                }}
-            >
-                {months.map((month) => {
-                    const x = getXPosition(month);
-                    return (
-                        <div
-                            key={month.toISOString()}
-                            style={{
-                                position: 'absolute',
-                                left: `${x}px`,
-                                top: 0,
-                                bottom: 0,
-                                width: '1px',
-                                backgroundColor: '#e0e0e0'
-                            }}
-                        />
-                    );
-                })}
-            </div>
+// New component for vertical grid lines in content area
+export const TimelineGridLines: React.FC = () => {
+    const { months, getXPosition, totalWidth } = useGanttScale('week');
+
+    return (
+        <div
+            style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: `${totalWidth}px`,
+                height: '100%',
+                zIndex: 0,
+                pointerEvents: 'none'
+            }}
+        >
+            {months.map((month) => {
+                const x = getXPosition(month);
+                return (
+                    <div
+                        key={month.toISOString()}
+                        style={{
+                            position: 'absolute',
+                            left: `${x}px`,
+                            top: 0,
+                            bottom: 0,
+                            width: '1px',
+                            backgroundColor: '#e9ecef'
+                        }}
+                    />
+                );
+            })}
         </div>
     );
 };

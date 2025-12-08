@@ -2,13 +2,14 @@ import ApiCaller from './caller/apiCaller';
 
 // Timeline Item Interface - matching backend DTO
 export interface TimelineItem {
-  id: string;              // "epic-1" or "sprint-1"
+  id: string;              // "epic-1", "sprint-1", or "task-1"
   name: string;            // Display name
   start: string;           // ISO date string (accepts both 'start' and 'start_date' from backend)
   end: string;             // ISO date string (accepts both 'end' and 'end_date' from backend)
   start_date?: string;     // Alternative field name from backend
   end_date?: string;       // Alternative field name from backend
-  type: 'epic' | 'sprint'; // Item type
+  type: 'epic' | 'sprint' | 'task'; // Item type
+  parent?: string | null;  // Parent ID for tasks (epic-X)
   progress: number;        // Progress percentage (0-100)
   status: string;          // planned, active, completed, cancelled, paused
   color: string;           // Hex color code
@@ -71,9 +72,8 @@ export const timelineAPI = {
     const items = responseData?.items || responseData || [];
     console.log('📋 Items array:', items);
     
-    // Filter only epics and sprints (exclude tasks)
+    // Keep all items including tasks
     const timelineItems = (Array.isArray(items) ? items : [])
-      .filter((item: any) => item.type === 'epic' || item.type === 'sprint')
       .map(normalizeTimelineItem);
     
     console.log('✅ Normalized timeline items:', timelineItems);
