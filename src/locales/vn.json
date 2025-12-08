@@ -91,13 +91,6 @@
   "AddMembersButton": "Thêm thành viên",
   "CannotAssignRoleToOwner": "Không thể gán vai trò cho Owner. Sử dụng chức năng chuyển quyền sở hữu.",
   "CannotAssignRoleToOwnerMessage": "Thành viên này đang là Owner. Bạn không thể gán role. Vui lòng dùng Transfer ownership từ trang Members.",
-  "CompanyPermissions": {
-    "InviteMemberDenied": "Bạn không có quyền mời thành viên vào công ty này",
-    "InviteMemberDeniedTitle": "Không có quyền",
-    "InviteMemberDeniedDetail": "Bạn không có quyền mời thành viên. Hãy liên hệ quản trị viên công ty để được cấp quyền."
-  },
-  "CheckingPermission": "Đang kiểm tra quyền...",
-  "NoPermission": "Không có quyền",
   "RoleAssignedSuccessfully": "Gán role thành công",
   "FailedToAssignRole": "Không thể gán vai trò",
   "MemberUserId": "Mã thành viên",
@@ -654,6 +647,18 @@
   "HighPriority": "Độ ưu tiên cao",
   "Completed": "Đã hoàn thành",
   "Assigned": "Đã gán",
+  "EpicProgress": "Tiến độ Epic",
+  "InProgress": "Đang làm",
+  "ToDo": "Cần làm",
+  "Done": "Hoàn thành",
+  "NoEpic": "Không có Epic",
+  "EpicDetails": "Chi tiết Epic",
+  "PriorityDistribution": "Phân bổ mức độ ưu tiên",
+  "NoData": "Không có dữ liệu",
+  "TeamWorkload": "Khối lượng công việc nhóm",
+  "Assignee": "Người được giao",
+  "WorkDistribution": "Phân bổ công việc",
+  "RecentLogs": "Hoạt động gần đây",
   "SprintDetail": "Chi tiết Sprint",
   "CompleteSprint": "Hoàn thành Sprint",
   "Completing": "Đang hoàn thành...",
@@ -795,4 +800,7 @@
   "TasksCompleted": "{{completed}} trong {{total}} nhiệm vụ đã hoàn thành",
   "Remaining": "Còn lại"
 }
+
+
+
 

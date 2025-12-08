@@ -42,6 +42,7 @@
     "bootstrap": "5.3.7",
     "chart.js": "^4.4.4",
     "cleave.js": "^1.6.0",
+    "date-fns": "^4.1.0",
     "echarts": "^5.5.1",
     "echarts-for-react": "^3.0.2",
     "emoji-picker-react": "^4.12.0",
@@ -130,6 +131,7 @@
     "autoprefixer": "10.4.5"
   },
   "devDependencies": {
+    "@types/date-fns": "^2.5.3",
     "@types/feather-icons": "^4.29.4",
     "@types/react-beautiful-dnd": "^13.1.8"
   },

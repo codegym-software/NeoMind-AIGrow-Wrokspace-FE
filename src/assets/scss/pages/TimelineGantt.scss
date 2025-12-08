@@ -1,0 +1,257 @@
+/* Timeline Gantt Chart Styles */
+
+/* Import Frappe Gantt base styles */
+@import './frappe-gantt.scss';
+
+.timeline-gantt-card {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.timeline-gantt-body {
+  padding: 1.5rem;
+  background: #fff;
+}
+
+.gantt-container {
+  overflow-x: auto;
+  min-height: 400px;
+}
+
+/* Custom Gantt Bar Styles */
+.gantt-container .bar-wrapper {
+  cursor: pointer;
+}
+
+.gantt-container .gantt-epic .bar {
+  fill: #7C3AED !important; /* Purple for epics */
+  stroke: #6D28D9 !important;
+}
+
+.gantt-container .gantt-sprint .bar {
+  fill: #3B82F6 !important; /* Blue for sprints */
+  stroke: #2563EB !important;
+}
+
+.gantt-container .gantt-status-active .bar {
+  fill: #10B981 !important; /* Green */
+  stroke: #059669 !important;
+}
+
+.gantt-container .gantt-status-completed .bar {
+  fill: #6B7280 !important; /* Gray */
+  stroke: #4B5563 !important;
+}
+
+.gantt-container .gantt-status-planned .bar {
+  fill: #3B82F6 !important; /* Blue */
+  stroke: #2563EB !important;
+}
+
+.gantt-container .gantt-status-paused .bar {
+  fill: #F59E0B !important; /* Orange */
+  stroke: #D97706 !important;
+}
+
+.gantt-container .gantt-status-cancelled .bar {
+  fill: #EF4444 !important; /* Red */
+  stroke: #DC2626 !important;
+}
+
+/* Custom Popup Styles */
+.gantt-popup {
+  padding: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  min-width: 300px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.gantt-popup-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.gantt-popup-header h5 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.gantt-popup-header .badge {
+  font-size: 11px;
+  padding: 4px 8px;
+}
+
+.gantt-popup-body {
+  padding: 16px;
+  background: white;
+}
+
+.gantt-popup-body p {
+  margin-bottom: 8px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gantt-popup-body p i {
+  color: #6B7280;
+  font-size: 16px;
+}
+
+.gantt-popup-type {
+  font-weight: 600;
+  color: #7C3AED;
+  text-transform: uppercase;
+  font-size: 11px !important;
+  letter-spacing: 0.5px;
+}
+
+.gantt-popup-date {
+  color: #4B5563;
+}
+
+.gantt-popup-progress {
+  margin: 12px 0;
+}
+
+.gantt-popup-progress .progress {
+  height: 20px;
+  background-color: #E5E7EB;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.gantt-popup-progress .progress-bar {
+  background: linear-gradient(90deg, #10B981 0%, #059669 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  transition: width 0.3s ease;
+}
+
+.gantt-popup-tasks {
+  color: #374151;
+  font-weight: 500;
+}
+
+.gantt-popup-desc {
+  color: #6B7280;
+  font-size: 12px !important;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #E5E7EB;
+  line-height: 1.5;
+}
+
+/* Timeline Legend */
+.timeline-legend {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: #F9FAFB;
+  border-radius: 6px;
+  border-top: 2px solid #E5E7EB;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #374151;
+}
+
+.legend-color {
+  width: 20px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.legend-color.gantt-epic {
+  background: #7C3AED;
+}
+
+.legend-color.gantt-sprint {
+  background: #3B82F6;
+}
+
+.legend-color.gantt-status-active {
+  background: #10B981;
+}
+
+.legend-color.gantt-status-completed {
+  background: #6B7280;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .timeline-gantt-body {
+    padding: 1rem;
+  }
+
+  .gantt-container {
+    min-height: 300px;
+  }
+
+  .gantt-popup {
+    min-width: 250px;
+  }
+
+  .timeline-legend {
+    gap: 12px;
+  }
+}
+
+/* Frappe Gantt Overrides */
+.gantt-container .bar-progress {
+  fill: rgba(255, 255, 255, 0.3);
+}
+
+.gantt-container .bar-label {
+  fill: white;
+  font-weight: 500;
+  font-size: 12px;
+}
+
+.gantt-container .lower-text {
+  fill: #6B7280;
+  font-size: 11px;
+}
+
+.gantt-container .upper-text {
+  fill: #374151;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.gantt-container .grid-header {
+  fill: #F3F4F6;
+  stroke: #E5E7EB;
+}
+
+.gantt-container .grid-row {
+  fill: #FAFAFA;
+}
+
+.gantt-container .grid-row:nth-child(even) {
+  fill: #FFFFFF;
+}
+
+.gantt-container .today-highlight {
+  fill: rgba(59, 130, 246, 0.1);
+  stroke: #3B82F6;
+  stroke-width: 1;
+}

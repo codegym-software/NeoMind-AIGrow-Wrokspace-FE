@@ -262,8 +262,8 @@ const BacklogSprint: React.FC<BacklogSprintProps> = ({ projectId }) => {
                 return dateB - dateA;
             }));
 
-            const activeSprint = Array.isArray(sprintsData) ? sprintsData.find(s => s.status === 'active') : undefined;
-            await loadEpics(activeSprint?.id);
+            // Load all epics for the project (không filter theo sprint)
+            await loadEpics();
 
         } catch (error) {
             console.error('Error loading data:', error);
@@ -277,8 +277,11 @@ const BacklogSprint: React.FC<BacklogSprintProps> = ({ projectId }) => {
         try {
             const query = sprintId ? `?sprintId=${sprintId}` : '';
             const res: any = await new ApiCaller().setUrl(`/projects/${projectId}/epics${query}`).get();
-            const data: any = res.data?.data || res.data || [];
-            setEpics(Array.isArray(data) ? data : (data.content || []));
+            const raw: any = res.data?.data || res.data || {};
+            const list: any[] = Array.isArray(raw)
+                ? raw
+                : (raw?.epics?.content || raw?.content || []);
+            setEpics(list);
         } catch (e) {
             setEpics([]);
         }
