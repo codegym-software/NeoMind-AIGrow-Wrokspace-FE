@@ -798,9 +798,7 @@
   "OverdueBy": "Quá hạn",
   "TaskProgress": "Tiến độ nhiệm vụ",
   "TasksCompleted": "{{completed}} trong {{total}} nhiệm vụ đã hoàn thành",
-  "Remaining": "Còn lại",
-  "ProjectPermissions.AssignRolePermissionDenied": "Bạn không có quyền xem hoặc gán permission cho role này.",
-  "LoadingPermissions": "Đang tải quyền..."
+  "Remaining": "Còn lại"
 }
 
 
