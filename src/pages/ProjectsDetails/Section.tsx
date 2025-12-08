@@ -110,7 +110,7 @@ const Section = () => {
                                         </div>
                                     </div>
                                     <div className="col-md">
-                                        <h3 className="fw-bold mb-1">Project: {project.name}</h3>
+                                        <h3 className="fw-bold mb-1">{project.name}</h3>
                                         <p className="text-muted mb-2">
                                             {project.description || t('NoDescriptionAvailable')}
                                         </p>
@@ -194,7 +194,7 @@ const Section = () => {
                                             onClick={() => toggleTab('3')}
                                             href="#"
                                         >
-                                            {t('Board')}
+                                            Board
                                         </NavLink>
                                     </NavItem>
                                     <NavItem>
@@ -203,7 +203,7 @@ const Section = () => {
                                             onClick={() => toggleTab('4')}
                                             href="#"
                                         >
-                                            {t('List')}
+                                            List
                                         </NavLink>
                                     </NavItem>
                                     <NavItem>

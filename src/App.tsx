@@ -3,6 +3,7 @@ import {QueryClient, QueryClientProvider,} from '@tanstack/react-query';
 import {ReactQueryDevtools} from '@tanstack/react-query-devtools';
 
 import './assets/scss/themes.scss';
+import '../node_modules/frappe-gantt/dist/frappe-gantt.css';
 
 import Route from './Routes';
 import {ToastContainer} from 'react-toastify';
