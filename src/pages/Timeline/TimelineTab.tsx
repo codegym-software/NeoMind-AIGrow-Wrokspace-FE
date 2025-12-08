@@ -1,6 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Container, Row, Col, Card, Spinner, Alert, Button, Form, InputGroup } from 'react-bootstrap';
-import { Modal, ModalHeader, ModalBody, ModalFooter, FormGroup, Label, Badge as ReactstrapBadge } from 'reactstrap';
+import { Container, Row, Col, Card, Spinner, Alert, Button, Form, InputGroup, Dropdown, Badge } from 'react-bootstrap';
 import { useTimelineData } from '../../hooks/useTimelineData';
 import { TimelineItem } from '../../apiCaller/timeline';
 import { TimelineScale } from '../../types/timeline.types';
@@ -11,7 +10,6 @@ import GanttBar from './GanttBar';
 import TodayMarker from './TodayMarker';
 import { createEpic } from '../../apiCaller/epics';
 import { toast } from 'react-toastify';
-import { useTranslation } from 'react-i18next';
 
 interface TimelineTabProps {
     projectId: string;
@@ -19,16 +17,15 @@ interface TimelineTabProps {
 
 // Define available status options
 const STATUS_OPTIONS = [
-    { value: 'planned', label: 'Planned', badge: 'secondary' },
-    { value: 'active', label: 'Active', badge: 'info' },
-    { value: 'completed', label: 'Completed', badge: 'success' },
-    { value: 'cancelled', label: 'Cancelled', badge: 'danger' },
-    { value: 'paused', label: 'Paused', badge: 'warning' }
+    { value: 'planned', label: 'Planned', color: '#6c757d' },
+    { value: 'active', label: 'Active', color: '#0d6efd' },
+    { value: 'completed', label: 'Completed', color: '#198754' },
+    { value: 'cancelled', label: 'Cancelled', color: '#dc3545' },
+    { value: 'paused', label: 'Paused', color: '#ffc107' }
 ];
 
 const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
     const { items, epics, allEpics, sprints, loading, error, refetch } = useTimelineData(projectId);
-    const { t } = useTranslation();
     const [scale, setScale] = useState<TimelineScale>('week');
     const timelineContainerRef = useRef<HTMLDivElement>(null);
     const [isAddingEpic, setIsAddingEpic] = useState(false);
@@ -36,8 +33,6 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
     const [isCreating, setIsCreating] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [filterStatus, setFilterStatus] = useState<string[]>([]);
-    const [filterEpicNames, setFilterEpicNames] = useState<string[]>([]);
-    const [showFiltersModal, setShowFiltersModal] = useState(false);
 
     // Debug: Log data
     React.useEffect(() => {
@@ -100,7 +95,7 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
         }
     };
 
-    // Filter epics based on search query, status, and epic names
+    // Filter epics based on search query and status
     const filteredEpics = React.useMemo(() => {
         let result = allEpics;
         
@@ -119,23 +114,8 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
             );
         }
         
-        // Apply epic name filter
-        if (filterEpicNames.length > 0) {
-            result = result.filter(epic => 
-                filterEpicNames.includes(epic.name)
-            );
-        }
-        
         return result;
-    }, [allEpics, searchQuery, filterStatus, filterEpicNames]);
-
-    // Get active filters count
-    const getActiveFiltersCount = () => {
-        let count = 0;
-        if (filterStatus.length > 0) count++;
-        if (filterEpicNames.length > 0) count++;
-        return count;
-    };
+    }, [allEpics, searchQuery, filterStatus]);
 
     // Highlight matched text in epic name
     const highlightText = (text: string, query: string) => {
@@ -189,6 +169,10 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
         );
     }
 
+    // Calculate active filter count
+    const activeFilterCount = filterStatus.length;
+    const hasActiveFilters = activeFilterCount > 0 || searchQuery.trim().length > 0;
+
     return (
         <Container fluid className="timeline-tab py-3">
             <Row className="mb-3 align-items-center">
@@ -213,22 +197,85 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                             </Button>
                         )}
                     </InputGroup>
+                    {searchQuery && (
+                        <small className="text-muted mt-1 d-block">
+                            Found {filteredEpics.length} epic{filteredEpics.length !== 1 ? 's' : ''}
+                        </small>
+                    )}
                 </Col>
-                <Col md={8} className="d-flex align-items-center justify-content-end gap-2">
-                    {/* Filters Button */}
-                    <Button
-                        variant="light"
-                        size="sm"
-                        onClick={() => setShowFiltersModal(true)}
-                    >
-                        <i className="ri-filter-line me-1"></i>
-                        {t('Filters')}
-                        {getActiveFiltersCount() > 0 && (
-                            <ReactstrapBadge color="primary" className="ms-1" pill>
-                                {getActiveFiltersCount()}
-                            </ReactstrapBadge>
-                        )}
-                    </Button>
+                <Col md={8} className="d-flex align-items-center gap-2">
+                    {/* Status Filter Dropdown */}
+                    <Dropdown>
+                        <Dropdown.Toggle variant="outline-secondary" size="sm">
+                            <i className="ri-filter-3-line me-1"></i>
+                            Status
+                            {filterStatus.length > 0 && (
+                                <Badge bg="primary" className="ms-2">{filterStatus.length}</Badge>
+                            )}
+                        </Dropdown.Toggle>
+                        <Dropdown.Menu style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                            {STATUS_OPTIONS.map(option => (
+                                <Dropdown.Item 
+                                    key={option.value} 
+                                    as="div"
+                                    onClick={(e) => e.stopPropagation()}
+                                    style={{ cursor: 'pointer' }}
+                                >
+                                    <Form.Check
+                                        type="checkbox"
+                                        id={`status-${option.value}`}
+                                        label={
+                                            <span>
+                                                <Badge 
+                                                    bg="light" 
+                                                    text="dark" 
+                                                    style={{ 
+                                                        backgroundColor: option.color + '20',
+                                                        color: option.color,
+                                                        border: `1px solid ${option.color}`,
+                                                        fontWeight: 'normal'
+                                                    }}
+                                                    className="me-2"
+                                                >
+                                                    {option.label}
+                                                </Badge>
+                                            </span>
+                                        }
+                                        checked={filterStatus.includes(option.value)}
+                                        onChange={(e) => {
+                                            if (e.target.checked) {
+                                                setFilterStatus([...filterStatus, option.value]);
+                                            } else {
+                                                setFilterStatus(filterStatus.filter(s => s !== option.value));
+                                            }
+                                        }}
+                                    />
+                                </Dropdown.Item>
+                            ))}
+                        </Dropdown.Menu>
+                    </Dropdown>
+
+                    {/* Clear All Filters */}
+                    {hasActiveFilters && (
+                        <Button 
+                            variant="outline-danger" 
+                            size="sm"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setFilterStatus([]);
+                            }}
+                        >
+                            <i className="ri-close-circle-line me-1"></i>
+                            Clear All
+                        </Button>
+                    )}
+                    
+                    {/* Filter Results Info */}
+                    {hasActiveFilters && (
+                        <small className="text-muted">
+                            Showing {filteredEpics.length} of {allEpics.length} epic{allEpics.length !== 1 ? 's' : ''}
+                        </small>
+                    )}
                 </Col>
             </Row>
 
@@ -458,103 +505,6 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                     </Card>
                 </Col>
             </Row>
-
-            {/* Filters Modal */}
-            <Modal isOpen={showFiltersModal} toggle={() => setShowFiltersModal(false)} size="lg">
-                <ModalHeader toggle={() => setShowFiltersModal(false)}>
-                    <i className="ri-filter-line me-2"></i>
-                    {t('Filters')}
-                </ModalHeader>
-                <ModalBody>
-                    <Row>
-                        {/* Left Column */}
-                        <Col md={6}>
-                            {/* Status Filter */}
-                            <FormGroup>
-                                <Label className="fw-semibold">
-                                    <i className="ri-price-tag-3-line me-2"></i>
-                                    Status
-                                </Label>
-                                <div className="d-flex flex-column gap-2">
-                                    {STATUS_OPTIONS.map(opt => (
-                                        <FormGroup check key={opt.value}>
-                                            <Label check>
-                                                <input
-                                                    type="checkbox"
-                                                    checked={filterStatus.includes(opt.value)}
-                                                    onChange={(e) => {
-                                                        if (e.target.checked) {
-                                                            setFilterStatus([...filterStatus, opt.value]);
-                                                        } else {
-                                                            setFilterStatus(filterStatus.filter(s => s !== opt.value));
-                                                        }
-                                                    }}
-                                                    className="me-2"
-                                                />
-                                                <ReactstrapBadge 
-                                                    color={opt.badge as any}
-                                                    className="me-2"
-                                                >
-                                                    {opt.label}
-                                                </ReactstrapBadge>
-                                            </Label>
-                                        </FormGroup>
-                                    ))}
-                                </div>
-                            </FormGroup>
-                        </Col>
-                        
-                        {/* Right Column */}
-                        <Col md={6}>
-                            {/* Epic Name Filter */}
-                            <FormGroup>
-                                <Label className="fw-semibold">
-                                    Epic Name
-                                </Label>
-                                <div className="d-flex flex-column gap-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                                    {allEpics.length === 0 ? (
-                                        <p className="text-muted small">No epics available</p>
-                                    ) : (
-                                        allEpics.map(epic => (
-                                            <FormGroup check key={epic.id}>
-                                                <Label check>
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={filterEpicNames.includes(epic.name)}
-                                                        onChange={(e) => {
-                                                            if (e.target.checked) {
-                                                                setFilterEpicNames([...filterEpicNames, epic.name]);
-                                                            } else {
-                                                                setFilterEpicNames(filterEpicNames.filter(n => n !== epic.name));
-                                                            }
-                                                        }}
-                                                        className="me-2"
-                                                    />
-                                                    {epic.name}
-                                                </Label>
-                                            </FormGroup>
-                                        ))
-                                    )}
-                                </div>
-                            </FormGroup>
-                        </Col>
-                    </Row>
-                </ModalBody>
-                <ModalFooter>
-                    <Button
-                        color="light"
-                        onClick={() => {
-                            setFilterStatus([]);
-                            setFilterEpicNames([]);
-                        }}
-                    >
-                        {t('ClearAll')}
-                    </Button>
-                    <Button color="primary" onClick={() => setShowFiltersModal(false)}>
-                        {t('ApplyFilters')}
-                    </Button>
-                </ModalFooter>
-            </Modal>
         </Container>
     );
 };
