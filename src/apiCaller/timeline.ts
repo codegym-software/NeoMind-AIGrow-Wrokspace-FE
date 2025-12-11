@@ -4,8 +4,8 @@ import ApiCaller from './caller/apiCaller';
 export interface TimelineItem {
   id: string;              // "epic-1", "sprint-1", or "task-1"
   name: string;            // Display name
-  start: string;           // ISO date string (accepts both 'start' and 'start_date' from backend)
-  end: string;             // ISO date string (accepts both 'end' and 'end_date' from backend)
+  start?: string;          // ISO date string (accepts both 'start' and 'start_date' from backend) - optional for epics without tasks
+  end?: string;            // ISO date string (accepts both 'end' and 'end_date' from backend) - optional for epics without tasks
   start_date?: string;     // Alternative field name from backend
   end_date?: string;       // Alternative field name from backend
   type: 'epic' | 'sprint' | 'task'; // Item type
@@ -49,36 +49,67 @@ const normalizeTimelineItem = (item: any): TimelineItem => ({
 });
 
 /**
+ * Timeline Response Interface (NEW: v2.0 with separate sprints)
+ */
+export interface TimelineResponse {
+  items: TimelineItem[];   // Epics + Tasks
+  sprints: TimelineItem[]; // Sprints (separate array)
+}
+
+/**
  * Timeline API Caller
  * Fetches timeline data for Gantt chart visualization
  */
 export const timelineAPI = {
   /**
-   * Get all timeline items (Epics + Sprints)
+   * Get all timeline items with sprints (NEW: v2.0)
    * GET /api/projects/{projectId}/timeline
+   * Returns: { items: [...], sprints: [...] }
    */
-  getAll: async (projectId: string): Promise<TimelineItem[]> => {
+  getAll: async (projectId: string): Promise<TimelineResponse> => {
     const response = await new ApiCaller()
       .setUrl(`/projects/${projectId}/timeline`)
       .get() as any;
     
     console.log('🔍 Full API Response:', response);
     
-    // Handle nested response format: response.data.data.items
+    // Handle nested response format: response.data.data
     const responseData = response.data?.data || response.data;
     console.log('📦 Response data:', responseData);
     
-    // Get items array from nested structure
-    const items = responseData?.items || responseData || [];
-    console.log('📋 Items array:', items);
+    // Get items and sprints arrays from response
+    const items = responseData?.items || [];
+    const sprints = responseData?.sprints || [];
     
-    // Keep all items including tasks
-    const timelineItems = (Array.isArray(items) ? items : [])
+    console.log('📋 Items array:', items);
+    console.log('🏃 Sprints array:', sprints);
+    
+    // Normalize items (epics + tasks)
+    const normalizedItems = (Array.isArray(items) ? items : [])
       .map(normalizeTimelineItem);
     
-    console.log('✅ Normalized timeline items:', timelineItems);
+    // Normalize sprints
+    const normalizedSprints = (Array.isArray(sprints) ? sprints : [])
+      .map((sprint: any) => ({
+        id: `sprint-${sprint.id}`,
+        name: sprint.name,
+        start: sprint.startDate,
+        end: sprint.endDate,
+        type: 'sprint' as const,
+        status: sprint.status || 'planned',
+        progress: 0,
+        color: '#2196F3',
+        taskCount: 0,
+        completedTasks: 0
+      }));
     
-    return timelineItems;
+    console.log('✅ Normalized items:', normalizedItems);
+    console.log('✅ Normalized sprints:', normalizedSprints);
+    
+    return {
+      items: normalizedItems,
+      sprints: normalizedSprints
+    };
   },
 
   /**
