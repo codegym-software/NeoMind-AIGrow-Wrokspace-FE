@@ -49,6 +49,25 @@ const normalizeTimelineItem = (item: any): TimelineItem => ({
 });
 
 /**
+ * Update Epic timeline (startDate and endDate)
+ */
+export const updateEpicTimeline = async (
+  projectId: string,
+  epicId: string,
+  startDate: string,
+  endDate: string
+): Promise<TimelineItem> => {
+  // Extract numeric ID from "epic-123" format
+  const numericId = parseInt(epicId.replace('epic-', ''), 10);
+  
+  const response = await new ApiCaller()
+    .setUrl(`/projects/${projectId}/timeline/epics/${numericId}`)
+    .patch({ data: { startDate, dueDate: endDate } });
+  
+  return normalizeTimelineItem(response.data);
+};
+
+/**
  * Timeline Response Interface (NEW: v2.0 with separate sprints)
  */
 export interface TimelineResponse {

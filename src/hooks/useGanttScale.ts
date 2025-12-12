@@ -32,14 +32,26 @@ export const useGanttScale = (
             case 'month':
                 ppd = 5;   // 5px per day (~150px per month)
                 break;
+            case 'quarter':
+                ppd = 1.67; // ~1.67px per day (~150px per 90 days = 1 quarter)
+                break;
             default:
                 ppd = 20;
         }
 
-        // Calculate view range
+        // Calculate view range based on scale
         const now = new Date();
-        const start = customStart || startOfMonth(addMonths(now, -2)); // 2 months before
-        const end = customEnd || endOfMonth(addMonths(now, 4));        // 4 months after
+        let start: Date;
+        let end: Date;
+
+        if (scale === 'quarter') {
+            // For quarter view, show more range (e.g., -6 months to +12 months)
+            start = customStart || startOfMonth(addMonths(now, -6));
+            end = customEnd || endOfMonth(addMonths(now, 12));
+        } else {
+            start = customStart || startOfMonth(addMonths(now, -2)); // 2 months before
+            end = customEnd || endOfMonth(addMonths(now, 4));        // 4 months after
+        }
 
         return { pixelsPerDay: ppd, viewStart: start, viewEnd: end };
     }, [scale, customStart, customEnd]);

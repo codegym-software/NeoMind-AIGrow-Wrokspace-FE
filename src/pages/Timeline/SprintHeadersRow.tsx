@@ -1,14 +1,16 @@
 import React from 'react';
 import { TimelineItem } from '../../apiCaller/timeline';
 import { useGanttScale } from '../../hooks/useGanttScale';
+import { TimelineScale } from '../../types/timeline.types';
 import { format } from 'date-fns';
 
 interface SprintHeadersRowProps {
     sprints: TimelineItem[];
+    scale?: TimelineScale;
 }
 
-const SprintHeadersRow: React.FC<SprintHeadersRowProps> = ({ sprints }) => {
-    const { getXPosition, getBarWidth } = useGanttScale('week');
+const SprintHeadersRow: React.FC<SprintHeadersRowProps> = ({ sprints, scale = 'week' }) => {
+    const { getXPosition, getBarWidth } = useGanttScale(scale);
 
     const getStatusBorderColor = (status: string): string => {
         switch (status) {

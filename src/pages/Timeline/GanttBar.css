@@ -1,0 +1,94 @@
+/* Gantt Bar Styles */
+.gantt-bar {
+    transition: all 0.2s ease;
+}
+
+/* Epic Bar - Draggable */
+.gantt-bar--epic {
+    /* Đã bỏ border đậm */
+    border: none;
+}
+
+.gantt-bar--epic:hover {
+    box-shadow: 0 4px 12px rgba(147, 51, 234, 0.3);
+    transform: translateY(-50%) scale(1.02);
+}
+
+.gantt-bar--epic.gantt-bar--dragging {
+    box-shadow: 0 8px 24px rgba(147, 51, 234, 0.4);
+    cursor: grabbing !important;
+    z-index: 1000 !important;
+}
+
+/* Resize Handles - Only visible on hover */
+.gantt-bar--epic .resize-handle {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.gantt-bar--epic:hover .resize-handle {
+    opacity: 1;
+}
+
+.gantt-bar--epic .resize-handle:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.gantt-bar--epic .resize-handle:active {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* Task Bar - Read-only */
+.gantt-bar--task {
+    /* Đã bỏ border đậm */
+    border: none;
+    cursor: pointer !important;
+}
+
+.gantt-bar--task:hover {
+    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.2);
+    transform: translateY(-50%) scale(1.01);
+}
+
+/* Sprint Bar */
+.gantt-bar--sprint {
+    border: none;
+    cursor: pointer !important;
+}
+
+.gantt-bar--sprint:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Dragging cursor override */
+.gantt-bar--dragging,
+.gantt-bar--dragging * {
+    cursor: grabbing !important;
+}
+
+/* Progress bar animation */
+.gantt-bar-progress {
+    transition: width 0.3s ease;
+}
+
+/* Pulse animation during drag */
+@keyframes pulse-drag {
+    0%, 100% {
+        box-shadow: 0 8px 24px rgba(147, 51, 234, 0.4);
+    }
+    50% {
+        box-shadow: 0 12px 32px rgba(147, 51, 234, 0.6);
+    }
+}
+
+.gantt-bar--dragging {
+    animation: pulse-drag 1s ease-in-out infinite;
+}
+
+/* Disable text selection during drag */
+.gantt-bar {
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+}

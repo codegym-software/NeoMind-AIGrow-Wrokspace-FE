@@ -38,8 +38,7 @@ export interface TaskCompleteRequest {
 }
 
 // View scale types
-export type TimelineScale = 'day' | 'week' | 'month';
-
+export type TimelineScale = 'day' | 'week' | 'month' | 'quarter';
 // Gantt bar positioning
 export interface GanttBarPosition {
     x: number;              // Left position in pixels

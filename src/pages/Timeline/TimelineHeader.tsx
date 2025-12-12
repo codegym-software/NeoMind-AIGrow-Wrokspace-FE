@@ -39,6 +39,12 @@ const TimelineHeader: React.FC<TimelineHeaderProps> = ({
                     >
                         Month
                     </Button>
+                    <Button
+                        variant={scale === 'quarter' ? 'primary' : 'outline-primary'}
+                        onClick={() => onScaleChange('quarter')}
+                    >
+                        Quarter
+                    </Button>
                 </ButtonGroup>
             </Col>
             <Col xs="auto">

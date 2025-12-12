@@ -1,8 +1,13 @@
 import React from 'react';
 import { useGanttScale } from '../../hooks/useGanttScale';
+import { TimelineScale } from '../../types/timeline.types';
 
-const TodayMarker: React.FC = () => {
-    const { getXPosition } = useGanttScale('week');
+interface TodayMarkerProps {
+    scale?: TimelineScale;
+}
+
+const TodayMarker: React.FC<TodayMarkerProps> = ({ scale = 'week' }) => {
+    const { getXPosition } = useGanttScale(scale);
     const today = new Date();
     const x = getXPosition(today);
 

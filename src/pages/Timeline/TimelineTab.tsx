@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Container, Card, Spinner, Alert, Button, Form, InputGroup, Row, Col } from 'react-bootstrap';
 import { Modal, ModalHeader, ModalBody, ModalFooter, FormGroup, Label, Badge as ReactstrapBadge } from 'reactstrap';
 import { useTimelineData } from '../../hooks/useTimelineData';
-import { TimelineItem } from '../../apiCaller/timeline';
+import { TimelineItem, updateEpicTimeline } from '../../apiCaller/timeline';
 import { TimelineScale } from '../../types/timeline.types';
 import TimelineHeader from './TimelineHeader';
 import TimelineGrid, { TimelineGridLines } from './TimelineGrid';
@@ -19,7 +19,7 @@ interface TimelineTabProps {
 
 // CONSTANTS FOR LAYOUT
 const LEFT_COL_WIDTH = 300;
-const HEADER_HEIGHT = 40;
+const HEADER_HEIGHT = 60;
 const SPRINT_HEADER_HEIGHT = 50;
 const TOTAL_HEADER_HEIGHT = HEADER_HEIGHT + SPRINT_HEADER_HEIGHT;
 
@@ -64,29 +64,29 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
     // Filter epics based on search query, status, and epic names
     const filteredEpics = React.useMemo(() => {
         let result = allEpics;
-        
+
         // Apply search filter
         if (searchQuery.trim()) {
             const query = searchQuery.toLowerCase();
-            result = result.filter(epic => 
+            result = result.filter(epic =>
                 epic.name.toLowerCase().includes(query)
             );
         }
-        
+
         // Apply status filter
         if (filterStatus.length > 0) {
-            result = result.filter(epic => 
+            result = result.filter(epic =>
                 epic.status && filterStatus.includes(epic.status)
             );
         }
-        
+
         // Apply epic name filter
         if (filterEpicNames.length > 0) {
-            result = result.filter(epic => 
+            result = result.filter(epic =>
                 filterEpicNames.includes(epic.name)
             );
         }
-        
+
         return result;
     }, [allEpics, searchQuery, filterStatus, filterEpicNames]);
 
@@ -101,11 +101,11 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
     // Highlight matched text in epic name
     const highlightText = (text: string, query: string) => {
         if (!query.trim()) return text;
-        
+
         const parts = text.split(new RegExp(`(${query})`, 'gi'));
         return (
             <>
-                {parts.map((part, index) => 
+                {parts.map((part, index) =>
                     part.toLowerCase() === query.toLowerCase() ? (
                         <strong key={index} style={{ backgroundColor: '#fef08a', fontWeight: 700 }}>
                             {part}
@@ -127,9 +127,29 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
         }
     };
 
+    const handleScaleChange = (newScale: TimelineScale) => {
+        setScale(newScale);
+        // Sau khi đổi scale, tự động scroll đến today
+        setTimeout(() => {
+            handleScrollToToday();
+        }, 100);
+    };
+
     const handleBarClick = (item: TimelineItem) => {
         console.log('Clicked item:', item);
         // TODO: Open detail modal or sidebar
+    };
+
+    const handleEpicUpdate = async (itemId: string, startDate: string, endDate: string) => {
+        try {
+            await updateEpicTimeline(projectId, itemId, startDate, endDate);
+            toast.success('Epic timeline updated successfully');
+            await refetch(); // Refresh data
+        } catch (error: any) {
+            console.error('Failed to update epic timeline:', error);
+            toast.error(error?.message || 'Failed to update epic timeline');
+            await refetch(); // Reload to revert changes
+        }
     };
 
     const handleCreateEpic = async () => {
@@ -160,23 +180,21 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
     };
 
     // Styles for Sticky positioning
-    // This creates the "Freeze Panes" effect like Excel
     const stickyLeftStyle: React.CSSProperties = {
         position: 'sticky',
         left: 0,
-        zIndex: 10, // Higher than content
+        zIndex: 10,
         backgroundColor: '#f8f9fa',
         borderRight: '1px solid #e1e5e9',
         width: `${LEFT_COL_WIDTH}px`,
         minWidth: `${LEFT_COL_WIDTH}px`,
     };
 
-    // The corner intersection (Top-Left) needs the highest Z-Index
     const cornerStyle: React.CSSProperties = {
         ...stickyLeftStyle,
         position: 'sticky',
         left: 0,
-        zIndex: 30, 
+        zIndex: 30,
     };
 
     if (loading) return <Container className="py-5 text-center"><Spinner animation="border" variant="primary" /><p className="mt-3">Loading timeline...</p></Container>;
@@ -197,8 +215,8 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
                         {searchQuery && (
-                            <Button 
-                                variant="outline-secondary" 
+                            <Button
+                                variant="outline-secondary"
                                 onClick={() => setSearchQuery('')}
                                 title="Clear search"
                             >
@@ -208,7 +226,6 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                     </InputGroup>
                 </Col>
                 <Col md={8} className="d-flex align-items-center justify-content-end gap-2">
-                    {/* Filters Button */}
                     <Button
                         variant="light"
                         size="sm"
@@ -227,28 +244,22 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
 
             <TimelineHeader
                 scale={scale}
-                onScaleChange={setScale}
+                onScaleChange={handleScaleChange}
                 onScrollToToday={handleScrollToToday}
             />
 
             <Card className="shadow-sm">
                 <Card.Body style={{ padding: 0 }}>
-                    {/* SINGLE SCROLL CONTAINER
-                        Using standard HTML structure + Sticky CSS to handle the layout 
-                    */}
-                    <div 
+                    <div
                         ref={timelineContainerRef}
-                        style={{ 
-                            overflow: 'auto', 
-                            maxHeight: 'calc(100vh - 200px)', // Adjust based on your header height
+                        style={{
+                            overflow: 'auto',
+                            maxHeight: 'calc(100vh - 200px)',
                             position: 'relative',
                             width: '100%'
                         }}
                     >
-                        {/* BACKGROUND GRID LINES
-                            Placed absolutely inside the scroll container.
-                            Offset by left column width and header height.
-                        */}
+                        {/* BACKGROUND GRID LINES */}
                         <div style={{
                             position: 'absolute',
                             left: `${LEFT_COL_WIDTH}px`,
@@ -256,19 +267,18 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                             bottom: 0,
                             zIndex: 0
                         }}>
-                            <TimelineGridLines />
-                            <TodayMarker />
+                            <TimelineGridLines scale={scale} />
+                            <TodayMarker scale={scale} />
                         </div>
 
                         {/* ================= HEADER ROW (Months) ================= */}
-                        <div style={{ 
-                            display: 'flex', 
-                            height: `${HEADER_HEIGHT}px`, 
-                            position: 'sticky', 
-                            top: 0, 
-                            zIndex: 20 
+                        <div style={{
+                            display: 'flex',
+                            height: `${HEADER_HEIGHT}px`,
+                            position: 'sticky',
+                            top: 0,
+                            zIndex: 20
                         }}>
-                            {/* Fixed Corner "Work" */}
                             <div style={{
                                 ...cornerStyle,
                                 height: '100%',
@@ -280,25 +290,22 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                             }}>
                                 Work
                             </div>
-                            
-                            {/* Scrollable Timeline Header */}
+
                             <div style={{ flex: 1, backgroundColor: '#f8f9fa', borderBottom: '1px solid #dee2e6' }}>
-                                {/* TimelineGrid internally uses absolute positioning, so we need a container with minWidth */}
                                 <div style={{ minWidth: '1400px', height: '100%' }}>
-                                    <TimelineGrid />
+                                    <TimelineGrid scale={scale} />
                                 </div>
                             </div>
                         </div>
 
                         {/* ================= SPRINT HEADER ROW ================= */}
-                        <div style={{ 
-                            display: 'flex', 
+                        <div style={{
+                            display: 'flex',
                             height: `${SPRINT_HEADER_HEIGHT}px`,
-                            position: 'sticky', 
-                            top: `${HEADER_HEIGHT}px`, // Stick right below the month header
+                            position: 'sticky',
+                            top: `${HEADER_HEIGHT}px`,
                             zIndex: 20
                         }}>
-                            {/* Fixed Corner "Sprints" */}
                             <div style={{
                                 ...cornerStyle,
                                 height: '100%',
@@ -306,15 +313,15 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                                 fontWeight: 600,
                                 fontSize: '13px',
                                 borderBottom: '1px solid #dee2e6',
-                                top: `${HEADER_HEIGHT}px` // Match parent sticky top
+                                top: `${HEADER_HEIGHT}px`
                             }}>
                                 Sprints
                             </div>
 
-                            {/* Scrollable Sprint Headers */}
                             <div style={{ flex: 1, backgroundColor: '#f5f5f5', borderBottom: '1px solid #dee2e6', position: 'relative' }}>
                                 <div style={{ minWidth: '1400px', height: '100%' }}>
-                                    <SprintHeadersRow sprints={sprints} />
+                                    {/* --- FIX HERE: Thêm prop scale={scale} --- */}
+                                    <SprintHeadersRow sprints={sprints} scale={scale} />
                                 </div>
                             </div>
                         </div>
@@ -332,9 +339,7 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
 
                                 return (
                                     <div key={epic.id}>
-                                        {/* Epic Row */}
                                         <div style={{ display: 'flex', height: '50px' }}>
-                                            {/* Left: Epic Name (Sticky) */}
                                             <div style={{
                                                 ...stickyLeftStyle,
                                                 padding: '12px 16px',
@@ -345,9 +350,9 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                                                 backgroundColor: hasNoDates ? '#fff3cd' : index % 2 === 0 ? '#ffffff' : '#f8f9fa',
                                                 cursor: 'pointer'
                                             }}
-                                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#e9ecef'}
-                                            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = hasNoDates ? '#fff3cd' : index % 2 === 0 ? '#ffffff' : '#f8f9fa'}
-                                            onClick={() => toggleEpic(epic.id)}
+                                                 onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#e9ecef'}
+                                                 onMouseLeave={(e) => e.currentTarget.style.backgroundColor = hasNoDates ? '#fff3cd' : index % 2 === 0 ? '#ffffff' : '#f8f9fa'}
+                                                 onClick={() => toggleEpic(epic.id)}
                                             >
                                                 <i className={isExpanded ? 'ri-arrow-down-s-line' : 'ri-arrow-right-s-line'} style={{ color: '#6c757d' }} />
                                                 <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#8b5cf6', flexShrink: 0 }}></div>
@@ -361,20 +366,17 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                                                 )}
                                             </div>
 
-                                            {/* Right: Gantt Bar */}
                                             <div style={{ flex: 1, borderBottom: '1px solid #e1e5e9', position: 'relative' }}>
                                                 <div style={{ minWidth: '1400px', height: '100%', position: 'relative' }}>
                                                     {epic.start && epic.end && (
-                                                        <GanttBar item={epic} onBarClick={handleBarClick} />
+                                                        <GanttBar item={epic} scale={scale} onBarClick={handleBarClick} onUpdate={handleEpicUpdate} />
                                                     )}
                                                 </div>
                                             </div>
                                         </div>
 
-                                        {/* Task Rows (Expanded) */}
                                         {isExpanded && epicTasks.map(task => (
                                             <div key={task.id} style={{ display: 'flex', height: '40px' }}>
-                                                {/* Left: Task Name (Sticky) */}
                                                 <div style={{
                                                     ...stickyLeftStyle,
                                                     padding: '8px 16px 8px 48px',
@@ -394,11 +396,10 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                                                     )}
                                                 </div>
 
-                                                {/* Right: Task Bar */}
                                                 <div style={{ flex: 1, borderBottom: '1px solid #f0f0f0', position: 'relative', backgroundColor: 'rgba(250,251,252,0.3)' }}>
                                                     <div style={{ minWidth: '1400px', height: '100%', position: 'relative' }}>
                                                         {task.start && task.end && (
-                                                            <GanttBar item={task} onBarClick={handleBarClick} />
+                                                            <GanttBar item={task} scale={scale} onBarClick={handleBarClick} />
                                                         )}
                                                     </div>
                                                 </div>
@@ -408,7 +409,6 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                                 );
                             })}
 
-                            {/* Add Epic Row */}
                             <div style={{ display: 'flex', borderBottom: '1px solid #e1e5e9' }}>
                                 <div style={{ ...stickyLeftStyle, padding: '12px 16px', backgroundColor: '#fff' }}>
                                     {isAddingEpic ? (
@@ -430,14 +430,13 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                                         </Button>
                                     )}
                                 </div>
-                                <div style={{ flex: 1 }}>{/* Spacer for right side */}</div>
+                                <div style={{ flex: 1 }}></div>
                             </div>
                         </div>
                     </div>
                 </Card.Body>
             </Card>
 
-            {/* Filters Modal */}
             <Modal isOpen={showFiltersModal} toggle={() => setShowFiltersModal(false)} size="lg">
                 <ModalHeader toggle={() => setShowFiltersModal(false)}>
                     <i className="ri-filter-line me-2"></i>
@@ -445,9 +444,7 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                 </ModalHeader>
                 <ModalBody>
                     <Row>
-                        {/* Left Column */}
                         <Col md={6}>
-                            {/* Status Filter */}
                             <FormGroup>
                                 <Label className="fw-semibold">
                                     <i className="ri-price-tag-3-line me-2"></i>
@@ -469,7 +466,7 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                                                     }}
                                                     className="me-2"
                                                 />
-                                                <ReactstrapBadge 
+                                                <ReactstrapBadge
                                                     color={opt.badge as any}
                                                     className="me-2"
                                                 >
@@ -481,10 +478,8 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                                 </div>
                             </FormGroup>
                         </Col>
-                        
-                        {/* Right Column */}
+
                         <Col md={6}>
-                            {/* Epic Name Filter */}
                             <FormGroup>
                                 <Label className="fw-semibold">
                                     Epic Name

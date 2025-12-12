@@ -1,0 +1,81 @@
+/* Gantt Bar Styles */
+.gantt-bar {
+  transition: all 0.2s ease;
+  
+  /* Epic Bar - Draggable */
+  &--epic {
+    border: 2px solid rgba(147, 51, 234, 0.3);
+    
+    &:hover {
+      box-shadow: 0 4px 12px rgba(192, 132, 252, 0.4);
+      transform: translateY(-50%) scale(1.02);
+      
+      .resize-handle {
+        opacity: 1;
+      }
+    }
+    
+    &.gantt-bar--dragging {
+      box-shadow: 0 8px 24px rgba(192, 132, 252, 0.5);
+      cursor: grabbing !important;
+      z-index: 1000 !important;
+      animation: pulse-drag 1s ease-in-out infinite;
+    }
+    
+    .resize-handle {
+      opacity: 0.7;
+      transition: all 0.2s ease;
+      
+      &:hover {
+        opacity: 1;
+        background-color: #7c3aed !important;
+      }
+      
+      &:active {
+        background-color: #6d28d9 !important;
+      }
+    }
+  }
+  
+  /* Task Bar - Read-only */
+  &--task {
+    border: 2px solid rgba(0, 0, 0, 0.05);
+    cursor: pointer !important;
+    
+    &:hover {
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.2);
+      transform: translateY(-50%) scale(1.01);
+    }
+  }
+  
+  /* Sprint Bar */
+  &--sprint {
+    border: 2px solid rgba(0, 0, 0, 0.05);
+    cursor: pointer !important;
+    
+    &:hover {
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+  }
+  
+  /* Dragging state */
+  &--dragging,
+  &--dragging * {
+    cursor: grabbing !important;
+  }
+}
+
+/* Progress bar animation */
+.gantt-bar-progress {
+  transition: width 0.3s ease;
+}
+
+/* Pulse animation during drag */
+@keyframes pulse-drag {
+  0%, 100% {
+    box-shadow: 0 8px 24px rgba(192, 132, 252, 0.5);
+  }
+  50% {
+    box-shadow: 0 12px 32px rgba(192, 132, 252, 0.7);
+  }
+}
