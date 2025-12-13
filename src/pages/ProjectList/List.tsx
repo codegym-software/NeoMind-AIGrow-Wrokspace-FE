@@ -77,6 +77,15 @@ const List = ({workspaceId}: ListProps = {}) => {
         enabled: !!companyId,
     });
 
+    // Calculate statistics
+    const stats = React.useMemo(() => {
+        const total = projects.length;
+        const active = projects.filter(p => p.status === 'active').length;
+        const completed = projects.filter(p => p.status === 'completed').length;
+        const archived = projects.filter(p => p.status === 'archived').length;
+        return { total, active, completed, archived };
+    }, [projects]);
+
     useEffect(() => {
         if (error) {
             if (error instanceof AxiosError) {

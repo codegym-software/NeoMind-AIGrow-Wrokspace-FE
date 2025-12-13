@@ -79,6 +79,9 @@ const TaskListView = () => {
   const [selectedTasks, setSelectedTasks] = useState<number[]>([]);
   const [viewDensity, setViewDensity] = useState<'compact' | 'comfortable'>('comfortable');
   const [showFiltersModal, setShowFiltersModal] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [showSearchDropdown, setShowSearchDropdown] = useState(false);
+  const [recentlyUpdatedTasks, setRecentlyUpdatedTasks] = useState<number[]>([]);
 
   const appliedFiltersRef = useRef<typeof filters | null>(null);
   const debounceTimerRef = useRef<any>(null);
@@ -160,6 +163,10 @@ const TaskListView = () => {
         setTasks(pageData.content || []);
         setTotalElements(pageData.totalElements || 0);
         setTotalPages(pageData.totalPages || 0);
+        
+        // Track recently updated tasks
+        const recentIds = (pageData.content || []).filter(t => isRecentlyUpdated(t)).map(t => t.id);
+        setRecentlyUpdatedTasks(recentIds);
       }
     } catch (e: any) {
       setError(t('FailedToLoadTasks'));
@@ -175,6 +182,18 @@ const TaskListView = () => {
     loadSprints();
     loadEpics();
   }, [projectId]);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (!target.closest('.search-container')) {
+        setShowSearchDropdown(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   useEffect(() => {
     if (appliedFiltersRef.current) {
@@ -369,9 +388,139 @@ const TaskListView = () => {
     }
   };
 
+  const bulkChangePriority = async (priority: 'LOW' | 'MEDIUM' | 'HIGH') => {
+    if (selectedTasks.length === 0) return;
+    try {
+      const updates = selectedTasks.map(async (taskId) => {
+        const task = tasks.find(t => t.id === taskId);
+        if (!task) return;
+        await new ApiCaller().setUrl(`/projects/${projectId}/tasks/${taskId}`).put({
+          data: { ...task, priority }
+        });
+      });
+      await Promise.all(updates);
+      toast.success(`✅ ${selectedTasks.length} task(s) priority changed to ${priority}`, { autoClose: 2000 });
+      setSelectedTasks([]);
+      fetchTasks(appliedFiltersRef.current);
+    } catch {
+      toast.error('Failed to change priority');
+    }
+  };
+
+  const bulkAddTags = async () => {
+    if (selectedTasks.length === 0) return;
+    const tagsInput = prompt('Enter tags (comma-separated):');
+    if (!tagsInput) return;
+    
+    try {
+      const newTags = tagsInput.split(',').map(t => t.trim()).filter(t => t);
+      const updates = selectedTasks.map(async (taskId) => {
+        const task = tasks.find(t => t.id === taskId);
+        if (!task) return;
+        const existingTags = task.tags ? task.tags.split(',').map(t => t.trim()) : [];
+        const combinedTags = [...new Set([...existingTags, ...newTags])];
+        await new ApiCaller().setUrl(`/projects/${projectId}/tasks/${taskId}`).put({
+          data: { ...task, tags: combinedTags.join(', ') }
+        });
+      });
+      await Promise.all(updates);
+      toast.success(`✅ Tags added to ${selectedTasks.length} task(s)`, { autoClose: 2000 });
+      setSelectedTasks([]);
+      fetchTasks(appliedFiltersRef.current);
+    } catch {
+      toast.error('Failed to add tags');
+    }
+  };
+
+  const bulkMoveToSprint = async (sprintId: number | null) => {
+    if (selectedTasks.length === 0) return;
+    try {
+      const updates = selectedTasks.map(async (taskId) => {
+        const task = tasks.find(t => t.id === taskId);
+        if (!task) return;
+        await new ApiCaller().setUrl(`/projects/${projectId}/tasks/${taskId}`).put({
+          data: { ...task, sprintId }
+        });
+      });
+      await Promise.all(updates);
+      const sprintName = sprints.find(s => s.id === sprintId)?.name || 'No Sprint';
+      toast.success(`✅ ${selectedTasks.length} task(s) moved to ${sprintName}`, { autoClose: 2000 });
+      setSelectedTasks([]);
+      fetchTasks(appliedFiltersRef.current);
+    } catch {
+      toast.error('Failed to move tasks');
+    }
+  };
+
+  const bulkMoveToEpic = async (epicId: number | null) => {
+    if (selectedTasks.length === 0) return;
+    try {
+      const updates = selectedTasks.map(async (taskId) => {
+        const task = tasks.find(t => t.id === taskId);
+        if (!task) return;
+        await new ApiCaller().setUrl(`/projects/${projectId}/tasks/${taskId}`).put({
+          data: { ...task, epicId }
+        });
+      });
+      await Promise.all(updates);
+      const epicName = epics.find(e => e.id === epicId)?.title || 'No Epic';
+      toast.success(`✅ ${selectedTasks.length} task(s) moved to ${epicName}`, { autoClose: 2000 });
+      setSelectedTasks([]);
+      fetchTasks(appliedFiltersRef.current);
+    } catch {
+      toast.error('Failed to move tasks');
+    }
+  };
+
+  const bulkDelete = async () => {
+    if (selectedTasks.length === 0) return;
+    const confirmed = window.confirm(`Are you sure you want to delete ${selectedTasks.length} task(s)? This action cannot be undone.`);
+    if (!confirmed) return;
+    
+    try {
+      await Promise.all(selectedTasks.map(taskId => 
+        new ApiCaller().setUrl(`/projects/${projectId}/tasks/${taskId}`).delete()
+      ));
+      toast.success(`✅ ${selectedTasks.length} task(s) deleted`, { autoClose: 2000 });
+      setSelectedTasks([]);
+      fetchTasks(appliedFiltersRef.current);
+    } catch {
+      toast.error('Failed to delete tasks');
+    }
+  };
+
   const getTaskKey = (task: Task) => {
     const prefix = projectId?.substring(0, 4).toUpperCase() || 'PROJ';
     return `${prefix}-${task.id}`;
+  };
+
+  const isRecentlyUpdated = (task: Task) => {
+    if (!task.updatedAt) return false;
+    const updatedDate = new Date(task.updatedAt);
+    const now = new Date();
+    const hoursDiff = (now.getTime() - updatedDate.getTime()) / (1000 * 60 * 60);
+    return hoursDiff <= 24;
+  };
+
+  const addToRecentSearches = (query: string) => {
+    if (!query.trim()) return;
+    setRecentSearches(prev => {
+      const filtered = prev.filter(s => s !== query);
+      return [query, ...filtered].slice(0, 5);
+    });
+  };
+
+  const handleSearchSubmit = () => {
+    if (filters.q.trim()) {
+      addToRecentSearches(filters.q);
+      setShowSearchDropdown(false);
+    }
+  };
+
+  const searchByKey = (key: string) => {
+    onChangeQ(key);
+    addToRecentSearches(key);
+    setShowSearchDropdown(false);
   };
 
   const getActiveFiltersCount = () => {
@@ -429,12 +578,76 @@ const TaskListView = () => {
         <Col lg={12}>
           <Row className="align-items-center mb-3">
             <Col md={4}>
-              <InputGroup>
-                <InputGroupText>
-                  <i className="ri-search-line"></i>
-                </InputGroupText>
-                <Input type="text" placeholder={t('SearchTasksPlaceholder')} value={filters.q} onChange={(e) => onChangeQ(e.target.value)} />
-              </InputGroup>
+              <div className="search-container" style={{ position: 'relative' }}>
+                <InputGroup>
+                  <InputGroupText>
+                    <i className="ri-search-line"></i>
+                  </InputGroupText>
+                  <Input 
+                    type="text" 
+                    placeholder="Search by title, description, or key (e.g. PROJ-123)" 
+                    value={filters.q} 
+                    onChange={(e) => onChangeQ(e.target.value)}
+                    onFocus={() => setShowSearchDropdown(true)}
+                    onKeyPress={(e) => e.key === 'Enter' && handleSearchSubmit()}
+                  />
+                  {filters.q && (
+                    <Button 
+                      color="light" 
+                      size="sm" 
+                      onClick={() => onChangeQ('')}
+                      style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', zIndex: 10, padding: '2px 8px' }}
+                    >
+                      <i className="ri-close-line"></i>
+                    </Button>
+                  )}
+                </InputGroup>
+                
+                {showSearchDropdown && recentSearches.length > 0 && (
+                  <Card 
+                    style={{ 
+                      position: 'absolute', 
+                      top: '100%', 
+                      left: 0, 
+                      right: 0, 
+                      zIndex: 1000,
+                      marginTop: '4px',
+                      boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
+                    }}
+                    onMouseDown={(e) => e.preventDefault()}
+                  >
+                    <CardBody className="p-2">
+                      <div className="d-flex justify-content-between align-items-center mb-2 px-2">
+                        <small className="text-muted fw-semibold">Recent Searches</small>
+                        <Button 
+                          color="link" 
+                          size="sm" 
+                          className="p-0 text-muted"
+                          onClick={() => {
+                            setRecentSearches([]);
+                            setShowSearchDropdown(false);
+                          }}
+                        >
+                          <small>Clear</small>
+                        </Button>
+                      </div>
+                      {recentSearches.map((search, idx) => (
+                        <div 
+                          key={idx}
+                          className="px-2 py-1 cursor-pointer rounded"
+                          style={{ cursor: 'pointer' }}
+                          onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f3f4f6'}
+                          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                          onClick={() => searchByKey(search)}
+                        >
+                          <i className="ri-time-line me-2 text-muted"></i>
+                          <small>{search}</small>
+                        </div>
+                      ))}
+                    </CardBody>
+                  </Card>
+                )}
+              </div>
             </Col>
             <Col md={8} className="text-end">
               <div className="d-flex align-items-center justify-content-end gap-2 flex-wrap">
@@ -651,10 +864,10 @@ const TaskListView = () => {
                       <p className="text-uppercase fw-medium text-muted mb-0">{t('TotalTasks')}</p>
                     </div>
                     <div className="flex-shrink-0">
-                      <div className="avatar-sm">
-                        <div className="avatar-title bg-primary-subtle text-primary rounded fs-3">
-                          <i className="ri-task-line"></i>
-                        </div>
+                      <div className="avatar-sm rounded-circle" style={{ backgroundColor: '#e3f2fd' }}>
+                        <span className="avatar-title rounded-circle" style={{ backgroundColor: '#1976d2', fontSize: '1.25rem' }}>
+                          <i className="ri-task-line" style={{ color: '#ffffff' }}></i>
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -672,10 +885,10 @@ const TaskListView = () => {
                       <p className="text-uppercase fw-medium text-muted mb-0">{t('HighPriority')}</p>
                     </div>
                     <div className="flex-shrink-0">
-                      <div className="avatar-sm">
-                        <div className="avatar-title bg-danger-subtle text-danger rounded fs-3">
-                          <i className="ri-alert-line"></i>
-                        </div>
+                      <div className="avatar-sm rounded-circle" style={{ backgroundColor: '#fff3e0' }}>
+                        <span className="avatar-title rounded-circle" style={{ backgroundColor: '#fb8c00', fontSize: '1.25rem' }}>
+                          <i className="ri-alert-line" style={{ color: '#ffffff' }}></i>
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -693,10 +906,10 @@ const TaskListView = () => {
                       <p className="text-uppercase fw-medium text-muted mb-0">{t('Assigned')}</p>
                     </div>
                     <div className="flex-shrink-0">
-                      <div className="avatar-sm">
-                        <div className="avatar-title bg-success-subtle text-success rounded fs-3">
-                          <i className="ri-user-line"></i>
-                        </div>
+                      <div className="avatar-sm rounded-circle" style={{ backgroundColor: '#e0f7fa' }}>
+                        <span className="avatar-title rounded-circle" style={{ backgroundColor: '#00acc1', fontSize: '1.25rem' }}>
+                          <i className="ri-user-line" style={{ color: '#ffffff' }}></i>
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -714,10 +927,10 @@ const TaskListView = () => {
                       <p className="text-uppercase fw-medium text-muted mb-0">{t('Unassigned')}</p>
                     </div>
                     <div className="flex-shrink-0">
-                      <div className="avatar-sm">
-                        <div className="avatar-title bg-warning-subtle text-warning rounded fs-3">
-                          <i className="ri-user-unfollow-line"></i>
-                        </div>
+                      <div className="avatar-sm rounded-circle" style={{ backgroundColor: '#e8f5e9' }}>
+                        <span className="avatar-title rounded-circle" style={{ backgroundColor: '#43a047', fontSize: '1.25rem' }}>
+                          <i className="ri-user-unfollow-line" style={{ color: '#ffffff' }}></i>
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -736,7 +949,7 @@ const TaskListView = () => {
                   <div>
                     <strong>{selectedTasks.length}</strong> {selectedTasks.length === 1 ? t('Task') : t('Tasks')} {t('Selected')}
                   </div>
-                  <div className="d-flex gap-2">
+                  <div className="d-flex gap-2 flex-wrap">
                     <UncontrolledDropdown>
                       <DropdownToggle caret color="primary" size="sm">
                         <i className="ri-user-add-line me-1"></i>{t('Assign')}
@@ -749,6 +962,66 @@ const TaskListView = () => {
                         ))}
                       </DropdownMenu>
                     </UncontrolledDropdown>
+                    
+                    <UncontrolledDropdown>
+                      <DropdownToggle caret color="warning" size="sm">
+                        <i className="ri-flag-line me-1"></i>Priority
+                      </DropdownToggle>
+                      <DropdownMenu end>
+                        <DropdownItem onClick={() => bulkChangePriority('HIGH')}>
+                          <Badge color="danger" className="me-2">HIGH</Badge>
+                        </DropdownItem>
+                        <DropdownItem onClick={() => bulkChangePriority('MEDIUM')}>
+                          <Badge color="warning" className="me-2">MEDIUM</Badge>
+                        </DropdownItem>
+                        <DropdownItem onClick={() => bulkChangePriority('LOW')}>
+                          <Badge color="success" className="me-2">LOW</Badge>
+                        </DropdownItem>
+                      </DropdownMenu>
+                    </UncontrolledDropdown>
+                    
+                    <Button color="info" size="sm" onClick={bulkAddTags}>
+                      <i className="ri-price-tag-3-line me-1"></i>Add Tags
+                    </Button>
+                    
+                    <UncontrolledDropdown>
+                      <DropdownToggle caret color="success" size="sm">
+                        <i className="ri-sprint-line me-1"></i>Sprint
+                      </DropdownToggle>
+                      <DropdownMenu end style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                        <DropdownItem onClick={() => bulkMoveToSprint(null)}>
+                          <span className="text-muted">No Sprint</span>
+                        </DropdownItem>
+                        <DropdownItem divider />
+                        {sprints.map(s => (
+                          <DropdownItem key={s.id} onClick={() => bulkMoveToSprint(s.id)}>
+                            {s.name}
+                          </DropdownItem>
+                        ))}
+                      </DropdownMenu>
+                    </UncontrolledDropdown>
+                    
+                    <UncontrolledDropdown>
+                      <DropdownToggle caret color="info" size="sm">
+                        <i className="ri-stack-line me-1"></i>Epic
+                      </DropdownToggle>
+                      <DropdownMenu end style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                        <DropdownItem onClick={() => bulkMoveToEpic(null)}>
+                          <span className="text-muted">No Epic</span>
+                        </DropdownItem>
+                        <DropdownItem divider />
+                        {epics.map(e => (
+                          <DropdownItem key={e.id} onClick={() => bulkMoveToEpic(e.id)}>
+                            {e.title}
+                          </DropdownItem>
+                        ))}
+                      </DropdownMenu>
+                    </UncontrolledDropdown>
+                    
+                    <Button color="danger" size="sm" onClick={bulkDelete}>
+                      <i className="ri-delete-bin-line me-1"></i>Delete
+                    </Button>
+                    
                     <Button color="secondary" size="sm" outline onClick={() => setSelectedTasks([])}>
                       <i className="ri-close-line"></i> {t('Clear')}
                     </Button>
@@ -812,7 +1085,18 @@ const TaskListView = () => {
                               <Input type="checkbox" checked={selectedTasks.includes(task.id)} onChange={() => toggleTaskSelection(task.id)} />
                             </td>
                             <td>
-                              <span className="badge bg-light text-dark border">{getTaskKey(task)}</span>
+                              <div className="d-flex align-items-center gap-2">
+                                <span className="badge bg-light text-dark border">{getTaskKey(task)}</span>
+                                {recentlyUpdatedTasks.includes(task.id) && (
+                                  <span 
+                                    className="badge bg-danger rounded-pill" 
+                                    style={{ fontSize: '8px', padding: '2px 6px' }}
+                                    title={`Updated ${task.updatedAt ? new Date(task.updatedAt).toLocaleString() : 'recently'}`}
+                                  >
+                                    NEW
+                                  </span>
+                                )}
+                              </div>
                             </td>
                             <td>
                               <div className="cursor-pointer" onClick={() => { setSelectedTask(task); setShowDetailModal(true); }}>

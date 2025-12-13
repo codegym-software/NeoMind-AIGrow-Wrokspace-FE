@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Container, Card, Spinner, Alert, Button, Form, InputGroup, Row, Col } from 'react-bootstrap';
-import { Modal, ModalHeader, ModalBody, ModalFooter, FormGroup, Label, Badge as ReactstrapBadge } from 'reactstrap';
+import { Modal, ModalHeader, ModalBody, ModalFooter, FormGroup, Label, Badge as ReactstrapBadge, UncontrolledDropdown, DropdownToggle, DropdownMenu, DropdownItem } from 'reactstrap';
 import { useTimelineData } from '../../hooks/useTimelineData';
 import { TimelineItem, updateEpicTimeline } from '../../apiCaller/timeline';
 import { TimelineScale } from '../../types/timeline.types';
@@ -12,6 +12,7 @@ import TodayMarker from './TodayMarker';
 import { createEpic } from '../../apiCaller/epics';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
+import ExportTimelineModal from './ExportTimelineModal';
 
 interface TimelineTabProps {
     projectId: string;
@@ -45,6 +46,7 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
     const [filterStatus, setFilterStatus] = useState<string[]>([]);
     const [filterEpicNames, setFilterEpicNames] = useState<string[]>([]);
     const [showFiltersModal, setShowFiltersModal] = useState(false);
+    const [showExportModal, setShowExportModal] = useState(false);
 
     // Toggle epic expansion
     const toggleEpic = (epicId: string) => {
@@ -96,6 +98,80 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
         if (filterStatus.length > 0) count++;
         if (filterEpicNames.length > 0) count++;
         return count;
+    };
+
+    // Export to CSV - only columns that Timeline has data for
+    const handleExportCSV = () => {
+        try {
+            // Get all tasks from filtered epics
+            const allTasks: any[] = [];
+            
+            filteredEpics.forEach(epic => {
+                const tasks = getEpicTasks(epic.id);
+                tasks.forEach(task => {
+                    allTasks.push({
+                        ...task,
+                        epicTitle: epic.name
+                    });
+                });
+            });
+
+            // CSV Header - only columns with actual data in Timeline
+            const headers = [
+                t('Key'), 
+                t('Task'), 
+                t('Description'), 
+                t('Status'), 
+                t('Epic'), 
+                t('Sprint'),
+                t('StartDate'),
+                t('EndDate')
+            ];
+            
+            const rows = allTasks.map(task => {
+                // Find sprint name
+                const sprintId = task.sprintId || task.sprint_id;
+                const sprint = sprintId ? sprints.find(s => s.id === String(sprintId)) : null;
+                
+                // Format dates
+                const formatDate = (dateStr: any) => {
+                    if (!dateStr) return '';
+                    try {
+                        return new Date(dateStr).toLocaleDateString();
+                    } catch {
+                        return '';
+                    }
+                };
+                
+                return [
+                    task.id || '',
+                    task.name || task.title || '',
+                    task.description || '',
+                    task.statusColumn?.name || task.status || '',
+                    task.epicTitle || '',
+                    sprint?.name || '',
+                    formatDate(task.start || task.start_date),
+                    formatDate(task.end || task.end_date)
+                ];
+            });
+
+            const csv = [headers, ...rows]
+                .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+                .join('\n');
+
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `tasks-${projectId}-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            toast.success(t('ExportedSuccessfully'), { autoClose: 1500 });
+        } catch (error) {
+            console.error('CSV export failed:', error);
+            toast.error('Failed to export CSV');
+        }
     };
 
     // Highlight matched text in epic name
@@ -239,6 +315,21 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                             </ReactstrapBadge>
                         )}
                     </Button>
+                    <UncontrolledDropdown>
+                        <DropdownToggle color="primary" size="sm" caret={false}>
+                            <i className="ri-more-2-fill"></i>
+                        </DropdownToggle>
+                        <DropdownMenu end>
+                            <DropdownItem onClick={() => setShowExportModal(true)}>
+                                <i className="ri-image-line me-2"></i>
+                                Export Image
+                            </DropdownItem>
+                            <DropdownItem onClick={handleExportCSV}>
+                                <i className="ri-file-excel-line me-2"></i>
+                                Export CSV
+                            </DropdownItem>
+                        </DropdownMenu>
+                    </UncontrolledDropdown>
                 </Col>
             </Row>
 
@@ -528,6 +619,16 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                     </Button>
                 </ModalFooter>
             </Modal>
+
+            {/* Export Timeline Modal */}
+            <ExportTimelineModal
+                isOpen={showExportModal}
+                onClose={() => setShowExportModal(false)}
+                projectId={projectId}
+                items={items}
+                allEpics={allEpics}
+                sprints={sprints}
+            />
         </Container>
     );
 };

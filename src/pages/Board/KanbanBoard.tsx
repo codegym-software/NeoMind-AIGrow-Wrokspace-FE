@@ -952,12 +952,6 @@ const KanbanBoard: React.FC = () => {
                   </DropdownMenu>
                 </UncontrolledDropdown>
 
-                {/* Export CSV Button */}
-                <Button color="light" size="sm" onClick={exportToCSV}>
-                  <Download size={14} className="me-1" />
-                  {t('Export')}
-                </Button>
-
                 {/* Add Column Button */}
                 <Button
                   color="primary"
@@ -975,13 +969,13 @@ const KanbanBoard: React.FC = () => {
         {/* Statistics Cards */}
         <Row className="mb-3">
           <Col md={3}>
-            <Card className="border-0 shadow-sm">
+            <Card className="card-animate border-0 shadow-sm">
               <div className="card-body p-3">
                 <div className="d-flex align-items-center">
                   <div className="flex-shrink-0">
-                    <div className="avatar-sm rounded-circle bg-primary bg-gradient">
-                      <span className="avatar-title">
-                        <i className="ri-task-line fs-4"></i>
+                    <div className="avatar-sm rounded-circle" style={{ backgroundColor: '#e3f2fd' }}>
+                      <span className="avatar-title rounded-circle" style={{ backgroundColor: '#1976d2', fontSize: '1.25rem' }}>
+                        <i className="ri-task-line" style={{ color: '#ffffff' }}></i>
                       </span>
                     </div>
                   </div>
@@ -994,13 +988,13 @@ const KanbanBoard: React.FC = () => {
             </Card>
           </Col>
           <Col md={3}>
-            <Card className="border-0 shadow-sm">
+            <Card className="card-animate border-0 shadow-sm">
               <div className="card-body p-3">
                 <div className="d-flex align-items-center">
                   <div className="flex-shrink-0">
-                    <div className="avatar-sm rounded-circle bg-warning bg-gradient">
-                      <span className="avatar-title">
-                        <i className="ri-alert-line fs-4"></i>
+                    <div className="avatar-sm rounded-circle" style={{ backgroundColor: '#fff3e0' }}>
+                      <span className="avatar-title rounded-circle" style={{ backgroundColor: '#fb8c00', fontSize: '1.25rem' }}>
+                        <i className="ri-alert-line" style={{ color: '#ffffff' }}></i>
                       </span>
                     </div>
                   </div>
@@ -1015,13 +1009,13 @@ const KanbanBoard: React.FC = () => {
             </Card>
           </Col>
           <Col md={3}>
-            <Card className="border-0 shadow-sm">
+            <Card className="card-animate border-0 shadow-sm">
               <div className="card-body p-3">
                 <div className="d-flex align-items-center">
                   <div className="flex-shrink-0">
-                    <div className="avatar-sm rounded-circle bg-success bg-gradient">
-                      <span className="avatar-title">
-                        <i className="ri-check-double-line fs-4"></i>
+                    <div className="avatar-sm rounded-circle" style={{ backgroundColor: '#e8f5e9' }}>
+                      <span className="avatar-title rounded-circle" style={{ backgroundColor: '#43a047', fontSize: '1.25rem' }}>
+                        <i className="ri-check-double-line" style={{ color: '#ffffff' }}></i>
                       </span>
                     </div>
                   </div>
@@ -1038,13 +1032,13 @@ const KanbanBoard: React.FC = () => {
             </Card>
           </Col>
           <Col md={3}>
-            <Card className="border-0 shadow-sm">
+            <Card className="card-animate border-0 shadow-sm">
               <div className="card-body p-3">
                 <div className="d-flex align-items-center">
                   <div className="flex-shrink-0">
-                    <div className="avatar-sm rounded-circle bg-info bg-gradient">
-                      <span className="avatar-title">
-                        <i className="ri-user-follow-line fs-4"></i>
+                    <div className="avatar-sm rounded-circle" style={{ backgroundColor: '#e0f7fa' }}>
+                      <span className="avatar-title rounded-circle" style={{ backgroundColor: '#00acc1', fontSize: '1.25rem' }}>
+                        <i className="ri-user-follow-line" style={{ color: '#ffffff' }}></i>
                       </span>
                     </div>
                   </div>
