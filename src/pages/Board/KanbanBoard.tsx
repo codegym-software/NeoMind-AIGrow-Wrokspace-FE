@@ -372,6 +372,14 @@ const KanbanBoard: React.FC = () => {
     loadEpics();
   }, [projectId]);
 
+  // Update allTasks whenever board changes
+  useEffect(() => {
+    if (board) {
+      const tasks = board.columns.flatMap(col => col.tasks);
+      setAllTasks(tasks);
+    }
+  }, [board]);
+
   // ============= FILTER TASKS =============
   const filterTasks = (tasks: TaskResponse[]): TaskResponse[] => {
     const q = (searchQuery || '').trim().toLowerCase();
@@ -1001,7 +1009,7 @@ const KanbanBoard: React.FC = () => {
                   <div className="flex-grow-1 ms-3">
                     <h6 className="mb-0 text-muted">{t('HighPriority')}</h6>
                     <h4 className="mb-0">
-                      {board.columns.flatMap(col => col.tasks).filter(t => t.priority === 'HIGH').length}
+                      {stats.highPriority}
                     </h4>
                   </div>
                 </div>
