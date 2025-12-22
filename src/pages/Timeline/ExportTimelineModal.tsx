@@ -146,12 +146,12 @@ const ExportTimelineModal: React.FC<ExportTimelineModalProps> = ({
 
     const handleExport = async () => {
         if (!startDate || !endDate) {
-            toast.warning('Please select start date and end date');
+            toast.warning(t('PleaseSelectStartEndDate'));
             return;
         }
 
         if (new Date(startDate) > new Date(endDate)) {
-            toast.warning('Start date must be before end date');
+            toast.warning(t('StartDateBeforeEndDate'));
             return;
         }
 
@@ -184,11 +184,11 @@ const ExportTimelineModal: React.FC<ExportTimelineModalProps> = ({
                 link.click();
                 document.body.removeChild(link);
                 
-                toast.success('Timeline exported successfully!');
+                toast.success(t('TimelineExportedSuccessfully'));
                 onClose();
             } catch (error) {
                 console.error('Export failed:', error);
-                toast.error('Failed to export timeline image');
+                toast.error(t('FailedToExportTimeline'));
             } finally {
                 setIsExporting(false);
             }
@@ -210,21 +210,21 @@ const ExportTimelineModal: React.FC<ExportTimelineModalProps> = ({
         try {
             // CSV Header
             const headers = [
-                'Type',
-                'ID', 
-                'Epic Name',
-                'Task Name',
-                'Status',
-                'Priority',
-                'Start Date',
-                'End Date',
-                'Duration (days)',
-                'Assignee',
-                'Sprint',
-                'Tags',
-                'Progress (%)',
-                'Tasks Completed',
-                'Total Tasks'
+                t('Type'),
+                t('Key'), 
+                t('EpicName'),
+                t('Task'),
+                t('Status'),
+                t('Priority'),
+                t('StartDate'),
+                t('EndDate'),
+                t('Duration') + ' (days)',
+                t('Assignee'),
+                t('Sprint'),
+                t('Tags'),
+                t('Progress') + ' (%)',
+                t('TasksCompletedShort'),
+                t('TotalTasks')
             ];
             
             // CSV Rows - Include both epics and their tasks
@@ -248,7 +248,7 @@ const ExportTimelineModal: React.FC<ExportTimelineModalProps> = ({
                 
                 // Epic row
                 rows.push([
-                    'Epic',
+                    t('Epic'),
                     epic.id,
                     `"${epic.name.replace(/"/g, '""')}"`,
                     '',
@@ -284,7 +284,7 @@ const ExportTimelineModal: React.FC<ExportTimelineModalProps> = ({
                         : '';
                     
                     rows.push([
-                        'Task',
+                        t('Task'),
                         task.id,
                         `"${epic.name.replace(/"/g, '""')}"`, // Parent epic name
                         `"${task.name.replace(/"/g, '""')}"`,
@@ -326,11 +326,11 @@ const ExportTimelineModal: React.FC<ExportTimelineModalProps> = ({
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
             
-            toast.success('Timeline exported to CSV successfully!');
+            toast.success(t('TimelineExportedToCSV'));
             onClose();
         } catch (error) {
             console.error('CSV export failed:', error);
-            toast.error('Failed to export CSV');
+            toast.error(t('FailedToExportCSV'));
         } finally {
             setIsExporting(false);
         }
@@ -361,30 +361,30 @@ const ExportTimelineModal: React.FC<ExportTimelineModalProps> = ({
     return (
         <Modal isOpen={isOpen} toggle={onClose} size="xl" style={{ maxWidth: '90vw' }}>
             <ModalHeader toggle={onClose}>
-                Export image
-                <div className="text-muted small mt-1">Required fields are marked with an asterisk *</div>
+                {t('ExportImage')}
+                <div className="text-muted small mt-1">{t('RequiredFields')}</div>
             </ModalHeader>
             <ModalBody>
                 <div className="row">
                     {/* LEFT SIDE: Controls */}
                     <div className="col-md-3">
                         <FormGroup>
-                            <Label for="timelineView">Timeline view</Label>
+                            <Label for="timelineView">{t('TimelineView')}</Label>
                             <Input
                                 type="select"
                                 id="timelineView"
                                 value={scale}
                                 onChange={(e) => setScale(e.target.value as TimelineScale)}
                             >
-                                <option value="week">Weeks</option>
-                                <option value="month">Months</option>
-                                <option value="quarter">Quarters</option>
+                                <option value="week">{t('Weeks')}</option>
+                                <option value="month">{t('Months')}</option>
+                                <option value="quarter">{t('Quarters')}</option>
                             </Input>
                         </FormGroup>
 
                         <FormGroup>
                             <Label for="startDate">
-                                Start date <span className="text-danger">*</span>
+                                {t('StartDate')} <span className="text-danger">*</span>
                             </Label>
                             <Input
                                 type="month"
@@ -402,7 +402,7 @@ const ExportTimelineModal: React.FC<ExportTimelineModalProps> = ({
 
                         <FormGroup>
                             <Label for="endDate">
-                                End date <span className="text-danger">*</span>
+                                {t('EndDate')} <span className="text-danger">*</span>
                             </Label>
                             <Input
                                 type="month"
@@ -423,7 +423,7 @@ const ExportTimelineModal: React.FC<ExportTimelineModalProps> = ({
 
                     {/* RIGHT SIDE: Preview */}
                     <div className="col-md-9">
-                        <Label>Preview</Label>
+                        <Label>{t('Preview')}</Label>
                         <div
                             style={{
                                 backgroundColor: '#2b2b2b',
@@ -460,7 +460,7 @@ const ExportTimelineModal: React.FC<ExportTimelineModalProps> = ({
                                         fontSize: '14px',
                                         position: 'static'
                                     }}>
-                                        Work
+                                        {t('Work')}
                                     </div>
 
                                     <div style={{ flex: 1, backgroundColor: '#f8f9fa' }}>
@@ -486,7 +486,7 @@ const ExportTimelineModal: React.FC<ExportTimelineModalProps> = ({
                                         color: '#6c757d',
                                         position: 'static'
                                     }}>
-                                        Sprints
+                                        {t('Sprints')}
                                     </div>
 
                                     <div style={{ flex: 1, backgroundColor: '#ffffff', position: 'relative' }}>
@@ -581,7 +581,7 @@ const ExportTimelineModal: React.FC<ExportTimelineModalProps> = ({
                                     })
                                 ) : (
                                     <div style={{ padding: '40px', textAlign: 'center', color: '#6c757d' }}>
-                                        No epics found in the selected date range
+                                        {t('NoEpicsInDateRange')}
                                     </div>
                                 )}
                             </div>
@@ -591,14 +591,14 @@ const ExportTimelineModal: React.FC<ExportTimelineModalProps> = ({
             </ModalBody>
             <ModalFooter>
                 <Button color="secondary" onClick={onClose} disabled={isExporting}>
-                    Cancel
+                    {t('Cancel')}
                 </Button>
                 <UncontrolledDropdown>
                     <DropdownToggle color="primary" caret={false} disabled={isExporting || !startDate || !endDate}>
                         {isExporting ? (
                             <>
                                 <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                                Exporting...
+                                {t('Exporting')}
                             </>
                         ) : (
                             <>
@@ -609,11 +609,11 @@ const ExportTimelineModal: React.FC<ExportTimelineModalProps> = ({
                     <DropdownMenu>
                         <DropdownItem onClick={handleExport} disabled={isExporting}>
                             <i className="ri-image-line me-2"></i>
-                            Export as Image (PNG)
+                            {t('ExportAsImage')}
                         </DropdownItem>
                         <DropdownItem onClick={handleExportCSV} disabled={isExporting}>
                             <i className="ri-file-excel-line me-2"></i>
-                            Export as CSV
+                            {t('ExportAsCSV')}
                         </DropdownItem>
                     </DropdownMenu>
                 </UncontrolledDropdown>

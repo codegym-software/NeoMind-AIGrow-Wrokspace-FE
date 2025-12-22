@@ -2,6 +2,7 @@ import React from 'react';
 import { Row, Col, Button, ButtonGroup } from 'react-bootstrap';
 import { Calendar } from 'lucide-react';
 import { TimelineScale } from '../../types/timeline.types';
+import { useTranslation } from 'react-i18next';
 
 interface TimelineHeaderProps {
     scale: TimelineScale;
@@ -14,10 +15,12 @@ const TimelineHeader: React.FC<TimelineHeaderProps> = ({
     onScaleChange,
     onScrollToToday
 }) => {
+    const { t } = useTranslation();
+    
     return (
         <Row className="timeline-header mb-3 align-items-center">
             <Col>
-                <h4 className="mb-0">Project Timeline</h4>
+                <h4 className="mb-0">{t('ProjectTimeline')}</h4>
             </Col>
             <Col xs="auto">
                 <ButtonGroup size="sm">
@@ -25,25 +28,25 @@ const TimelineHeader: React.FC<TimelineHeaderProps> = ({
                         variant={scale === 'day' ? 'primary' : 'outline-primary'}
                         onClick={() => onScaleChange('day')}
                     >
-                        Day
+                        {t('Day')}
                     </Button>
                     <Button
                         variant={scale === 'week' ? 'primary' : 'outline-primary'}
                         onClick={() => onScaleChange('week')}
                     >
-                        Week
+                        {t('Week')}
                     </Button>
                     <Button
                         variant={scale === 'month' ? 'primary' : 'outline-primary'}
                         onClick={() => onScaleChange('month')}
                     >
-                        Month
+                        {t('Month')}
                     </Button>
                     <Button
                         variant={scale === 'quarter' ? 'primary' : 'outline-primary'}
                         onClick={() => onScaleChange('quarter')}
                     >
-                        Quarter
+                        {t('Quarter')}
                     </Button>
                 </ButtonGroup>
             </Col>
@@ -54,7 +57,7 @@ const TimelineHeader: React.FC<TimelineHeaderProps> = ({
                     onClick={onScrollToToday}
                 >
                     <Calendar size={16} className="me-1" />
-                    Today
+                    {t('Today')}
                 </Button>
             </Col>
         </Row>

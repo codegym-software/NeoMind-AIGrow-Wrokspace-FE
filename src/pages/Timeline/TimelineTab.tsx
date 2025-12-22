@@ -24,7 +24,7 @@ const HEADER_HEIGHT = 60;
 const SPRINT_HEADER_HEIGHT = 50;
 const TOTAL_HEADER_HEIGHT = HEADER_HEIGHT + SPRINT_HEADER_HEIGHT;
 
-// Define available status options
+// Define available status options - will use t() for labels
 const STATUS_OPTIONS = [
     { value: 'planned', label: 'Planned', badge: 'secondary' },
     { value: 'active', label: 'Active', badge: 'info' },
@@ -219,24 +219,24 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
     const handleEpicUpdate = async (itemId: string, startDate: string, endDate: string) => {
         try {
             await updateEpicTimeline(projectId, itemId, startDate, endDate);
-            toast.success('Epic timeline updated successfully');
+            toast.success(t('EpicTimelineUpdated'));
             await refetch(); // Refresh data
         } catch (error: any) {
             console.error('Failed to update epic timeline:', error);
-            toast.error(error?.message || 'Failed to update epic timeline');
+            toast.error(error?.message || t('FailedToUpdateEpicTimeline'));
             await refetch(); // Reload to revert changes
         }
     };
 
     const handleCreateEpic = async () => {
         if (!newEpicName.trim()) {
-            toast.warning('Please enter epic name');
+            toast.warning(t('PleaseEnterEpicName'));
             return;
         }
         setIsCreating(true);
         try {
             await createEpic(projectId, { title: newEpicName.trim(), projectId });
-            toast.success('Epic created successfully!');
+            toast.success(t('EpicCreatedSuccessfully'));
             setIsAddingEpic(false);
             setNewEpicName('');
             await refetch();
@@ -273,7 +273,7 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
         zIndex: 30,
     };
 
-    if (loading) return <Container className="py-5 text-center"><Spinner animation="border" variant="primary" /><p className="mt-3">Loading timeline...</p></Container>;
+    if (loading) return <Container className="py-5 text-center"><Spinner animation="border" variant="primary" /><p className="mt-3">{t('LoadingTimeline')}</p></Container>;
     if (error) return <Container className="py-4"><Alert variant="danger"><Alert.Heading>Error</Alert.Heading><p>{error}</p></Alert></Container>;
 
     return (
@@ -286,7 +286,7 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                         </InputGroup.Text>
                         <Form.Control
                             type="text"
-                            placeholder="Search epics..."
+                            placeholder={t('SearchEpics')}
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
@@ -294,7 +294,7 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                             <Button
                                 variant="outline-secondary"
                                 onClick={() => setSearchQuery('')}
-                                title="Clear search"
+                                title={t('ClearSearch')}
                             >
                                 <i className="ri-close-line"></i>
                             </Button>
@@ -322,11 +322,11 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                         <DropdownMenu end>
                             <DropdownItem onClick={() => setShowExportModal(true)}>
                                 <i className="ri-image-line me-2"></i>
-                                Export Image
+                                {t('ExportImage')}
                             </DropdownItem>
                             <DropdownItem onClick={handleExportCSV}>
                                 <i className="ri-file-excel-line me-2"></i>
-                                Export CSV
+                                {t('ExportCSV')}
                             </DropdownItem>
                         </DropdownMenu>
                     </UncontrolledDropdown>
@@ -379,7 +379,7 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                                 borderBottom: '1px solid #dee2e6',
                                 top: 0
                             }}>
-                                Work
+                                {t('Work')}
                             </div>
 
                             <div style={{ flex: 1, backgroundColor: '#f8f9fa', borderBottom: '1px solid #dee2e6' }}>
@@ -406,7 +406,7 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                                 borderBottom: '1px solid #dee2e6',
                                 top: `${HEADER_HEIGHT}px`
                             }}>
-                                Sprints
+                                {t('Sprints')}
                             </div>
 
                             <div style={{ flex: 1, backgroundColor: '#f5f5f5', borderBottom: '1px solid #dee2e6', position: 'relative' }}>
@@ -420,7 +420,7 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                         {/* ================= MAIN CONTENT (Epics & Tasks) ================= */}
                         <div style={{ position: 'relative', zIndex: 1, minWidth: 'fit-content' }}>
                             {items.length === 0 && (
-                                <div className="p-5 text-center text-muted">No timeline data available.</div>
+                                <div className="p-5 text-center text-muted">{t('NoTimelineData')}</div>
                             )}
 
                             {filteredEpics.map((epic, index) => {
@@ -506,7 +506,7 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                                         <InputGroup size="sm">
                                             <Form.Control
                                                 autoFocus
-                                                placeholder="New Epic..."
+                                                placeholder={t('NewEpic')}
                                                 value={newEpicName}
                                                 onChange={e => setNewEpicName(e.target.value)}
                                                 onKeyDown={handleKeyPress}
@@ -517,7 +517,7 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                                         </InputGroup>
                                     ) : (
                                         <Button variant="link" size="sm" onClick={() => setIsAddingEpic(true)} className="text-decoration-none text-muted p-0">
-                                            <i className="ri-add-line me-1"/> Create Epic
+                                            <i className="ri-add-line me-1"/> {t('CreateEpic')}
                                         </Button>
                                     )}
                                 </div>
@@ -539,7 +539,7 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                             <FormGroup>
                                 <Label className="fw-semibold">
                                     <i className="ri-price-tag-3-line me-2"></i>
-                                    Status
+                                    {t('Status')}
                                 </Label>
                                 <div className="d-flex flex-column gap-2">
                                     {STATUS_OPTIONS.map(opt => (
@@ -561,7 +561,7 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                                                     color={opt.badge as any}
                                                     className="me-2"
                                                 >
-                                                    {opt.label}
+                                                    {t(opt.label)}
                                                 </ReactstrapBadge>
                                             </Label>
                                         </FormGroup>
@@ -573,11 +573,11 @@ const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
                         <Col md={6}>
                             <FormGroup>
                                 <Label className="fw-semibold">
-                                    Epic Name
+                                    {t('EpicName')}
                                 </Label>
                                 <div className="d-flex flex-column gap-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
                                     {allEpics.length === 0 ? (
-                                        <p className="text-muted small">No epics available</p>
+                                        <p className="text-muted small">{t('NoEpicsAvailable')}</p>
                                     ) : (
                                         allEpics.map(epic => (
                                             <FormGroup check key={epic.id}>

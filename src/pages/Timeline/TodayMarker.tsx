@@ -1,12 +1,14 @@
 import React from 'react';
 import { useGanttScale } from '../../hooks/useGanttScale';
 import { TimelineScale } from '../../types/timeline.types';
+import { useTranslation } from 'react-i18next';
 
 interface TodayMarkerProps {
     scale?: TimelineScale;
 }
 
 const TodayMarker: React.FC<TodayMarkerProps> = ({ scale = 'week' }) => {
+    const { t } = useTranslation();
     const { getXPosition } = useGanttScale(scale);
     const today = new Date();
     const x = getXPosition(today);
@@ -41,7 +43,7 @@ const TodayMarker: React.FC<TodayMarkerProps> = ({ scale = 'week' }) => {
                     whiteSpace: 'nowrap'
                 }}
             >
-                Today
+                {t('Today')}
             </div>
         </div>
     );
