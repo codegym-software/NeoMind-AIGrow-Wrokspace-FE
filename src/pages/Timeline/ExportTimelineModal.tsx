@@ -164,12 +164,10 @@ const ExportTimelineModal: React.FC<ExportTimelineModalProps> = ({
                 await new Promise(resolve => setTimeout(resolve, 500));
 
                 const canvas = await html2canvas(elementToCapture, {
-                    scale: 2, // Higher quality
                     useCORS: true,
-                    backgroundColor: '#ffffff',
                     logging: false,
-                    windowWidth: elementToCapture.scrollWidth,
-                    windowHeight: elementToCapture.scrollHeight
+                    width: elementToCapture.scrollWidth,
+                    height: elementToCapture.scrollHeight
                 });
 
                 // Convert to image and download

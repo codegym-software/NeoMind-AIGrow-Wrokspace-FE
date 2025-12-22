@@ -116,7 +116,7 @@ const GanttBar: React.FC<GanttBarProps> = ({ item, scale = 'week', onBarClick, o
                 )}
 
                 {/* --- START DATE LABEL (LEFT) --- */}
-                {isEpic && (isHovered || dragState.isDragging) && (
+                {(isHovered || dragState.isDragging) && (
                     <div style={{
                         ...labelStyle,
                         right: '100%',     // Dính vào mép trái của bar
@@ -126,7 +126,7 @@ const GanttBar: React.FC<GanttBarProps> = ({ item, scale = 'week', onBarClick, o
                         <i className="ri-arrow-right-line me-1" style={{ fontSize: '10px', opacity: 0.7 }}></i>
                         {format(displayStartDate, 'MMM dd, yyyy')}
 
-                        {dragState.isDragging && dragState.dragType === 'resize-left' && deltaDays !== 0 && (
+                        {isEpic && dragState.isDragging && dragState.dragType === 'resize-left' && deltaDays !== 0 && (
                             <span style={{ marginLeft: '6px', color: deltaDays > 0 ? '#34d399' : '#f87171' }}>
                                 {deltaDays > 0 ? '+' : ''}{deltaDays}d
                             </span>
@@ -135,7 +135,7 @@ const GanttBar: React.FC<GanttBarProps> = ({ item, scale = 'week', onBarClick, o
                 )}
 
                 {/* --- END DATE LABEL (RIGHT) --- */}
-                {isEpic && (isHovered || dragState.isDragging) && (
+                {(isHovered || dragState.isDragging) && (
                     <div style={{
                         ...labelStyle,
                         left: '100%',      // Dính vào mép phải của bar
@@ -145,7 +145,7 @@ const GanttBar: React.FC<GanttBarProps> = ({ item, scale = 'week', onBarClick, o
                         <span style={{ backgroundColor: '#374151', padding: '0 4px', borderRadius: '2px', fontSize: '10px', color: '#d1d5db', marginLeft: '6px' }}>
                             {totalDays}d
                         </span>
-                        {dragState.isDragging && dragState.dragType === 'resize-right' && deltaDays !== 0 && (
+                        {isEpic && dragState.isDragging && dragState.dragType === 'resize-right' && deltaDays !== 0 && (
                             <span style={{ marginLeft: '6px', color: deltaDays > 0 ? '#34d399' : '#f87171' }}>
                                 {deltaDays > 0 ? '+' : ''}{deltaDays}
                             </span>
